@@ -51,7 +51,10 @@ public final class ASinglePlayerBridge implements GameEngineBridge {
 			host.notifyBossBoardChanged();
 			bossBrainRunner.refresh(engine);
 		});
-		engine.getBus().subscribe(GameEventType.GAME_OVER, e -> host.notifyEngineGameOver());
+		engine.getBus().subscribe(GameEventType.GAME_OVER, e -> {
+			syncHud();
+			host.notifyEngineGameOver();
+		});
 
 		attached = true;
 		setVisible(false);
@@ -101,6 +104,9 @@ public final class ASinglePlayerBridge implements GameEngineBridge {
 		engine.setStage(stage);
 		board.setBaseGravityDelay(baseGravityDelayMillis);
 		board.start();
+		// 엔진은 스테이지를 새로 시작할 때 점수를 비우므로, 화면이 들고 있는 누적값을 이어 준다.
+		engine.getSession(0).score = host.p1Score;
+		engine.getSession(0).linesRemoved = host.p1Lines;
 		bossBrainRunner.refresh(engine);
 		syncHud();
 	}
@@ -116,9 +122,21 @@ public final class ASinglePlayerBridge implements GameEngineBridge {
 			return;
 		}
 		kr.ac.jbnu.se.tetris.persistence.MementoMapper.restoreSession(s, m);
+		board.getEngine().resumeInterruptedLineClear();
 		syncHud();
 		bossBrainRunner.refresh(board.getEngine());
 		board.repaint();
+	}
+
+	/** 점수와 지운 줄 수만 되돌린다(엔진 상태가 없는 예전 저장 파일). */
+	public void restoreScore(int score, int lines) {
+		GameSession s = session();
+		if (s == null) {
+			return;
+		}
+		s.score = score;
+		s.linesRemoved = lines;
+		syncHud();
 	}
 
 	public Grid brainSnapshot() {
@@ -186,7 +204,12 @@ public final class ASinglePlayerBridge implements GameEngineBridge {
 		}
 	}
 
+	/** 다른 모드로 넘어갈 때: 뒤에서 블록이 계속 떨어지지 않게 엔진도 멈춘다. */
 	public void stopAndHide() {
+		if (!attached) {
+			return;
+		}
+		board.getEngine().freezeAfterElimination();
 		setVisible(false);
 	}
 

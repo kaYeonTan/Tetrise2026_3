@@ -1,6 +1,6 @@
 package kr.ac.jbnu.se.tetris.network.coop;
 
-/** 온라인 협동 전체 상태 (호스트 → 게스트 동기화·저장). */
+/** 엔진 도입 전 협동 저장의 전체 상태. 예전 저장을 불러올 때만 읽는다(LegacySaveConverter). */
 public class CoopSnapshot {
 
 	public String coopId;

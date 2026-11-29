@@ -36,8 +36,8 @@ public class GameWindow {
         soundManager = new SoundManager();
         soundManager.preload();
 
-        // ScreenRouter 초기화. AuthGuard는 로그인 세션 통합 후 추가한다.
-        // 지금은 GamePanel 내부에서 loginUser로 관리한다.
+        // ScreenRouter 초기화. 라우트 가드는 없다.
+        // 로그인 상태는 GamePanel 내부에서 loginUser로 관리한다.
         router = new ScreenRouter(frame, List.of());
 
         // StagePanelScreen: 기존 GamePanel 전체를 Screen으로 감싸서 등록

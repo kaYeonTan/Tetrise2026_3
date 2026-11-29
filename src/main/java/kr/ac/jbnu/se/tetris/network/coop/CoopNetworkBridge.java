@@ -334,12 +334,15 @@ public final class CoopNetworkBridge {
 		if (!canPushHostSnapshot()) {
 			return;
 		}
+		CoopGameMemento memento = currentCoopMemento();
+		if (memento == null) {
+			return;
+		}
 		snapshotTick++;
 		try {
-			syncHostBoardsBeforeSnapshot();
 			LobbyMessage req = LobbyMessage.of(LobbyMessageType.COOP_SNAPSHOT);
 			req.coopId = coopId;
-			req.snapshotJson = GSON.toJson(currentCoopMemento());
+			req.snapshotJson = GSON.toJson(memento);
 			client.sendCoopSnapshot(req);
 		} catch (IOException ex) {
 			reportSendFailure(ex);
@@ -354,17 +357,11 @@ public final class CoopNetworkBridge {
 		return screen == ScreenId.GAME || screen == ScreenId.PAUSE;
 	}
 
-	private void syncHostBoardsBeforeSnapshot() {
-		if (panel.useCoopEngineHost() && panel.coopEngineBridge != null) {
-			panel.coopEngineBridge.syncBoardsToPanel();
-		}
-	}
-
 	private CoopGameMemento currentCoopMemento() {
-		if (panel.useCoopEngineHost() && panel.coopEngineBridge != null) {
+		if (panel.useCoopEngineHost()) {
 			return panel.coopEngineBridge.createMemento(coopId);
 		}
-		return panel.buildCoopMementoFromPanel();
+		return null;
 	}
 
 

@@ -16,6 +16,9 @@ import java.util.Random;
 import kr.ac.jbnu.se.tetris.boss.Blueprint;
 import kr.ac.jbnu.se.tetris.repository.Repositories;
 import kr.ac.jbnu.se.tetris.core.GameSession;
+import kr.ac.jbnu.se.tetris.piece.RotationState;
+import kr.ac.jbnu.se.tetris.core.PlayerAction;
+import kr.ac.jbnu.se.tetris.core.GameEngine;
 import kr.ac.jbnu.se.tetris.input.KeyAction;
 import kr.ac.jbnu.se.tetris.integration.CoopEngineBridge;
 import kr.ac.jbnu.se.tetris.persistence.CoopGameMemento;
@@ -37,10 +40,11 @@ class GamePanelTest {
 
     @Test
     void bagTest() {
-        HashSet<Integer> set = new HashSet<>();
-        set.add(p.p1Type);
+        GameSession session = p.aEngineBridge.session();
+        HashSet<Tetrominoes> set = new HashSet<>();
+        set.add(session.curPiece.getShape());
         for (int i = 0; i < 6; i++) {
-            set.add(p.p1Next.get(i));
+            set.add(session.randomizer.peekAt(i));
         }
         assertEquals(7, set.size());
     }
@@ -86,65 +90,86 @@ class GamePanelTest {
     @Test
     void localCoopGravityUsesElapsedTimeForBothPlayers() {
         p.newGame(true);
-        int initialP1Y = p.p1Y;
-        int initialP2Y = p.p2Y;
+        GameSession first = p.coopEngineBridge.session(0);
+        GameSession second = p.coopEngineBridge.session(1);
+        int initialP1Y = first.curY;
+        int initialP2Y = second.curY;
 
         for (int frame = 0; frame < 62; frame++) {
             p.update(32);
         }
-        assertEquals(initialP1Y, p.p1Y);
-        assertEquals(initialP2Y, p.p2Y);
+        assertEquals(initialP1Y, first.curY);
+        assertEquals(initialP2Y, second.curY);
 
         p.update(24);
-        assertEquals(initialP1Y + 1, p.p1Y);
-        assertEquals(initialP2Y + 1, p.p2Y);
+        assertEquals(initialP1Y - 1, first.curY);
+        assertEquals(initialP2Y - 1, second.curY);
 
         p.update(1_992);
-        assertEquals(initialP1Y + 2, p.p1Y);
-        assertEquals(initialP2Y + 2, p.p2Y);
+        assertEquals(initialP1Y - 2, first.curY);
+        assertEquals(initialP2Y - 2, second.curY);
 
         p.gameTime = 30_000;
         p.update(1_899);
-        assertEquals(initialP1Y + 2, p.p1Y);
-        assertEquals(initialP2Y + 2, p.p2Y);
+        assertEquals(initialP1Y - 2, first.curY);
+        assertEquals(initialP2Y - 2, second.curY);
         p.update(1);
-        assertEquals(initialP1Y + 3, p.p1Y);
-        assertEquals(initialP2Y + 3, p.p2Y);
+        assertEquals(initialP1Y - 3, first.curY);
+        assertEquals(initialP2Y - 3, second.curY);
     }
 
     @Test
-    void tetrisDamage() {
-        for (int c = 0; c < 9; c++) {
-            for (int r = 20; r < 24; r++) {
-                p.board1[r][c] = 8;
+    void tetrisDamage() throws Exception {
+        Board board = singlePlayerBoard(p);
+        board.timer.stop();
+        GameEngine engine = board.getEngine();
+        GameSession session = p.aEngineBridge.session();
+        engine.replaceCurrentPiece(Tetrominoes.LINE_SHAPE);
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < GameSession.WIDTH; x++) {
+                if (x != session.curX) {
+                    session.cells[y * GameSession.WIDTH + x] = Tetrominoes.SQUARE_SHAPE;
+                }
             }
         }
-        p.p1Type = 0;
-        p.p1Rot = 1;
-        p.p1X = 7;
-        p.p1Y = 3;
-        p.hardDropP1();
+        engine.hardDrop();
+        Thread.sleep(GameEngine.LINE_CLEAR_ANIM_MS + 50L);
+        engine.tick();
+        p.update(1);
+
         assertEquals(4, p.p1Lines);
         assertEquals(40, p.bossHp);
     }
 
     @Test
     void wallKick() {
-        p.p1Type = 2;
-        p.p1Rot = 1;
-        p.p1X = -1;
-        p.p1Y = 10;
-        p.rotateP1(1);
-        assertEquals(2, p.p1Rot);
-        assertTrue(p.p1X >= 0);
+        p.newGame(true);
+        GameSession session = p.coopEngineBridge.session(0);
+        p.coopEngineBridge.getEngine().engine(0).replaceCurrentPiece(Tetrominoes.T_SHAPE);
+        p.performCoopAction(0, PlayerAction.SOFT_DROP, false);
+        p.performCoopAction(0, PlayerAction.SOFT_DROP, false);
+        p.performCoopAction(0, PlayerAction.ROTATE_CCW, false);
+        for (int i = 0; i < GameSession.WIDTH; i++) {
+            p.performCoopAction(0, PlayerAction.MOVE_LEFT, false);
+        }
+        assertEquals(0, session.curX);
+        assertFalse(session.canPlace(session.curPiece.rotateRight(), session.curX, session.curY),
+                "전제: 제자리에서는 벽에 막혀야 한다");
+
+        p.performCoopAction(0, PlayerAction.ROTATE_CW, false);
+
+        assertEquals(RotationState.SPAWN, session.curPiece.getRotationState());
+        assertEquals(1, session.curX);
     }
 
     @Test
     void holdOnce() {
-        int first = p.p1Type;
-        p.holdP1();
-        p.holdP1();
-        assertEquals(first, p.p1Hold);
+        p.newGame(true);
+        GameSession session = p.coopEngineBridge.session(0);
+        Tetrominoes first = session.curPiece.getShape();
+        p.performCoopAction(0, PlayerAction.HOLD, false);
+        p.performCoopAction(0, PlayerAction.HOLD, false);
+        assertEquals(first, session.hold.getStored());
     }
 
     @Test
@@ -163,14 +188,20 @@ class GamePanelTest {
     void saveLoad() {
         p.newGame(true);
         p.setLoginUser("tester");
-        p.p1Score = 500;
-        p.board2[23][3] = 5;
+        p.coopEngineBridge.restoreScore(0, 500, 3);
+        p.coopEngineBridge.restoreScore(1, 700, 4);
+        p.coopEngineBridge.session(1).cells[3] = Tetrominoes.T_SHAPE;
+        p.performCoopAction(1, PlayerAction.HOLD, false);
+        Tetrominoes held = p.coopEngineBridge.session(1).hold.getStored();
         assertTrue(repos.saves().saveGame(p));
         GamePanel q = new GamePanel(repos);
         q.timer.stop();
         assertTrue(repos.saves().loadGame(p.saveFile, q));
         assertEquals(500, q.p1Score);
-        assertEquals(5, q.board2[23][3]);
+        assertEquals(700, q.p2Score);
+        assertEquals(4, q.p2Lines);
+        assertEquals(Tetrominoes.T_SHAPE, q.coopEngineBridge.session(1).shapeAt(3, 0));
+        assertEquals(held, q.coopEngineBridge.session(1).hold.getStored());
         assertTrue(q.isTwoPlayer);
         repos.saves().deleteSave(p.saveFile);
     }
@@ -203,86 +234,29 @@ class GamePanelTest {
     @Test
     void risingPatternMovesBothTwoPlayerBoardsImmediately() {
         p.newGame(true);
-        int p1Y = p.p1Y;
-        int p2Y = p.p2Y;
+        GameSession first = p.coopEngineBridge.session(0);
+        GameSession second = p.coopEngineBridge.session(1);
+        int p1Y = first.curY;
+        int p2Y = second.curY;
         p.raiseBlocks();
-        int p1GarbageBlocks = 0;
-        int p2GarbageBlocks = 0;
-        for (int c = 0; c < 10; c++) {
-            if (p.board1[23][c] != 0) p1GarbageBlocks++;
-            if (p.board2[23][c] != 0) p2GarbageBlocks++;
+        assertEquals(9, occupiedCells(first, 0));
+        assertEquals(9, occupiedCells(second, 0));
+        assertEquals(p1Y + 1, first.curY);
+        assertEquals(p2Y + 1, second.curY);
+    }
+
+    @Test
+    void risingPatternEndsLocalCoopWhenEitherTopRowIsOccupied() {
+        for (int player = 0; player < 2; player++) {
+            p.newGame(true);
+            GameSession full = p.coopEngineBridge.session(player);
+            full.cells[(GameSession.HEIGHT - 1) * GameSession.WIDTH + 4] = Tetrominoes.T_SHAPE;
+
+            p.raiseBlocks(2);
+
+            assertEquals(GamePanel.SCREEN_RESULT, p.getScreen());
+            assertEquals(0, occupiedCells(full, 0));
         }
-        assertEquals(9, p1GarbageBlocks);
-        assertEquals(9, p2GarbageBlocks);
-        assertEquals(p1Y - 1, p.p1Y);
-        assertEquals(p2Y - 1, p.p2Y);
-    }
-
-    @Test
-    void risingPatternLeavesBothBoardsUnchangedWhenFirstPlayerTopRowIsOccupied() {
-        p.newGame(true);
-        p.board1[0][4] = 3;
-        int[][] expectedBoard1 = new int[24][10];
-        expectedBoard1[0][4] = 3;
-        int p1Y = p.p1Y;
-        int p2Y = p.p2Y;
-
-        p.raiseBlocks(2);
-
-        assertEquals(GamePanel.SCREEN_RESULT, p.getScreen());
-        assertArrayEquals(expectedBoard1, p.board1);
-        assertArrayEquals(new int[24][10], p.board2);
-        assertEquals(p1Y, p.p1Y);
-        assertEquals(p2Y, p.p2Y);
-    }
-
-    @Test
-    void risingPatternKeepsFirstPlayerShiftWhenSecondPlayerPieceWouldCrossTop() {
-        p.newGame(true);
-        p.p1Y = 3;
-        p.p2Type = 1;
-        p.p2Rot = 0;
-        p.p2Y = 0;
-        p.board1[1][0] = 3;
-        p.board2[1][0] = 4;
-        int[][] expectedBoard1 = new int[24][10];
-        expectedBoard1[0][0] = 3;
-        Arrays.fill(expectedBoard1[23], 8);
-        expectedBoard1[23][2] = 0;
-        int[][] expectedBoard2 = new int[24][10];
-        expectedBoard2[1][0] = 4;
-
-        p.raiseBlocks(2);
-
-        assertEquals(GamePanel.SCREEN_RESULT, p.getScreen());
-        assertArrayEquals(expectedBoard1, p.board1);
-        assertArrayEquals(expectedBoard2, p.board2);
-        assertEquals(2, p.p1Y);
-        assertEquals(0, p.p2Y);
-    }
-
-    @Test
-    void addGarbageSkipsRandomHoleWhenBlockedAndShiftsRowsOnSuccess() {
-        p.random.setSeed(7L);
-        Random expectedRandom = new Random(7L);
-        int[][] board = new int[24][10];
-        board[0][4] = 3;
-        board[23][5] = 6;
-        int[][] expected = new int[24][10];
-        expected[0][4] = 3;
-        expected[23][5] = 6;
-
-        assertFalse(p.addGarbage(board));
-        assertArrayEquals(expected, board);
-
-        board[0][4] = 0;
-        assertTrue(p.addGarbage(board));
-        expected[0][4] = 0;
-        expected[22][5] = 6;
-        Arrays.fill(expected[23], 8);
-        expected[23][expectedRandom.nextInt(10)] = 0;
-        assertArrayEquals(expected, board);
-        assertEquals(expectedRandom.nextLong(), p.random.nextLong());
     }
 
     @Test
@@ -438,20 +412,14 @@ class GamePanelTest {
 
     @Test
     void twoPlayerStageThreeBagCanContainPentomino() {
+        p.random = new Random(7);
         p.newGame(true);
         p.stage = 3;
-        p.random = new Random(7);
+        p.startStage();
+        GameSession session = p.coopEngineBridge.session(0);
         boolean found = false;
-        for (int n = 0; n < 100 && !found; n++) {
-            p.p1Next.clear();
-            p.p1Bag.clear();
-            p.fillNext(p.p1Next, p.p1Bag);
-            for (int type : p.p1Next) {
-                if (type >= 7) found = true;
-            }
-            for (int type : p.p1Bag) {
-                if (type >= 7) found = true;
-            }
+        for (int i = 0; i < 700 && !found; i++) {
+            found = Shape.isPentomino(session.randomizer.peekAt(i));
         }
         assertTrue(found);
     }
@@ -459,18 +427,11 @@ class GamePanelTest {
     @Test
     void twoPlayerPentominoLocksFiveCells() {
         p.newGame(true);
-        p.board1 = new int[24][10];
-        p.p1Type = 10;
-        p.p1Rot = 0;
-        p.p1X = 3;
-        p.p1Y = 10;
-        p.lockP1();
-        int cells = 0;
-        for (int[] row : p.board1) {
-            for (int cell : row) {
-                if (cell == 9) cells++;
-            }
-        }
+        p.coopEngineBridge.getEngine().engine(0).replaceCurrentPiece(Tetrominoes.P5_P);
+        p.performCoopAction(0, PlayerAction.HARD_DROP, false);
+        long cells = Arrays.stream(p.coopEngineBridge.session(0).cells)
+                .filter(cell -> cell == Tetrominoes.P5_P)
+                .count();
         assertEquals(5, cells);
     }
 
@@ -484,8 +445,7 @@ class GamePanelTest {
         for (int row = 0; row < Blueprint.ROWS; row++) {
             for (int column = 0; column < Blueprint.COLUMNS; column++) {
                 if (blueprint.isTarget(row, column)) {
-                    int[][] board = (row + column) % 2 == 0 ? p.board1 : p.board2;
-                    board[18 + row][column] = 1;
+                    fill(p, (row + column) % 2, row, column, Tetrominoes.T_SHAPE);
                 }
             }
         }
@@ -500,11 +460,11 @@ class GamePanelTest {
                 }
             }
         }
-        p.board1[18 + forbiddenRow][forbiddenColumn] = 1;
+        fill(p, 0, forbiddenRow, forbiddenColumn, Tetrominoes.T_SHAPE);
         p.notifyBossBoardChanged();
         assertFalse(p.stageClear);
 
-        p.board1[18 + forbiddenRow][forbiddenColumn] = 0;
+        fill(p, 0, forbiddenRow, forbiddenColumn, Tetrominoes.NO_SHAPE);
         p.notifyBossBoardChanged();
         assertTrue(p.stageClear);
     }
@@ -527,11 +487,16 @@ class GamePanelTest {
             }
         }
 
-        p.board2[18 + targetRow][targetColumn] = 1;
+        fill(p, 1, targetRow, targetColumn, Tetrominoes.T_SHAPE);
         assertTrue(p.isBlueprintCellFilledByOtherPlayer(0, targetRow, targetColumn));
         assertFalse(p.isBlueprintCellFilledByOtherPlayer(1, targetRow, targetColumn));
 
-        p.board1[18 + targetRow][targetColumn] = 1;
+        fill(p, 0, targetRow, targetColumn, Tetrominoes.T_SHAPE);
         assertFalse(p.isBlueprintCellFilledByOtherPlayer(0, targetRow, targetColumn));
+    }
+
+    private static void fill(GamePanel panel, int player, int row, int column, Tetrominoes shape) {
+        int engineY = Blueprint.ROWS - 1 - row;
+        panel.coopEngineBridge.session(player).cells[engineY * GameSession.WIDTH + column] = shape;
     }
 }

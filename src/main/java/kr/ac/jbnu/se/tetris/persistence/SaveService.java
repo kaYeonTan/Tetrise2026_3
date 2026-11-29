@@ -54,6 +54,11 @@ public final class SaveService {
 	public static CoopGameMemento loadCoop(String loginUser, int slot) throws LoadException {
 		CoopGameMemento m = readCoopSlot(loginUser, slot);
 		assertCanLoadCoop(m, loginUser);
+		try {
+			LegacySaveConverter.upgrade(m);
+		} catch (IllegalArgumentException | com.google.gson.JsonParseException e) {
+			throw new LoadException("저장 데이터가 손상돼 불러올 수 없어요.");
+		}
 		return m;
 	}
 

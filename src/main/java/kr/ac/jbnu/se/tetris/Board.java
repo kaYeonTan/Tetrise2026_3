@@ -51,11 +51,6 @@ public class Board extends JPanel implements ActionListener {
 
 	transient GameEngine engine;
 
-	NextPreviewPanel nextPreview;
-
-	HoldPreviewPanel holdPreview;
-
-	transient Runnable pauseOverlayHandler;
 	int gravityMultiplier = 1;
 	int activePieceGravityMultiplier = 1;
 	int nextPieceGravityMultiplier = 1;
@@ -99,10 +94,6 @@ public class Board extends JPanel implements ActionListener {
 
 		addKeyListener(new TAdapter());
 
-	}
-
-	public void setPauseOverlayHandler(Runnable handler) {
-		pauseOverlayHandler = handler;
 	}
 
 	public void ensurePaused() {
@@ -153,31 +144,6 @@ public class Board extends JPanel implements ActionListener {
 		timer.setInitialDelay(delay);
 	}
 
-	public void setNextPreview(NextPreviewPanel panel) {
-		nextPreview = panel;
-	}
-
-	public void setHoldPreview(HoldPreviewPanel panel) {
-		holdPreview = panel;
-	}
-
-	void refreshNextPreview() {
-		if (nextPreview != null)
-			nextPreview.repaint();
-	}
-
-	void refreshHoldPreview() {
-		if (holdPreview != null)
-			holdPreview.repaint();
-	}
-
-	void refreshSidePanels() {
-		refreshNextPreview();
-		refreshHoldPreview();
-	}
-
-
-
 	public void actionPerformed(ActionEvent e) {
 
 		if (!engine.isStarted()) {
@@ -198,7 +164,6 @@ public class Board extends JPanel implements ActionListener {
 
 		repaint();
 
-		refreshSidePanels();
 
 	}
 
@@ -242,7 +207,6 @@ public class Board extends JPanel implements ActionListener {
 
 		repaint();
 
-		refreshSidePanels();
 
 	}
 
@@ -274,7 +238,6 @@ public class Board extends JPanel implements ActionListener {
 
 		repaint();
 
-		refreshSidePanels();
 
 	}
 
@@ -407,10 +370,7 @@ public class Board extends JPanel implements ActionListener {
 
 			if (keycode == 'p' || keycode == 'P') {
 
-				if (pauseOverlayHandler != null)
-					pauseOverlayHandler.run();
-				else
-					pause();
+				pause();
 
 				return;
 
@@ -494,7 +454,6 @@ public class Board extends JPanel implements ActionListener {
 
 			repaint();
 
-			refreshSidePanels();
 
 		}
 

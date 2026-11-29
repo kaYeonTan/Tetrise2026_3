@@ -5,20 +5,29 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.google.gson.Gson;
+
 import kr.ac.jbnu.se.tetris.GamePanel;
+import kr.ac.jbnu.se.tetris.network.coop.CoopPlayerSnapshot;
+import kr.ac.jbnu.se.tetris.persistence.LegacySaveConverter;
+import kr.ac.jbnu.se.tetris.persistence.SessionMemento;
 
 /**
  * 저장 파일(key=value 줄) 한 벌. 저장·불러오기·목록 요약이 같은 키 이름과 순서를 이곳에서만 알도록 모았다.
- * 플레이어 상태는 파일의 원문을 그대로 들고 있다가 게임에 적용할 때 해석한다.
+ * 플레이어마다 점수 줄(p1)과 엔진 상태 줄(p1Session, JSON)을 쓴다.
+ * 엔진 상태가 없는 예전 파일(p1Next/p1Bag/p1Board)은 읽을 때 엔진 상태로 바꾼다.
  */
 public final class SaveData {
 
-    private static final int BOARD_ROWS = 24;
-    private static final int BOARD_COLS = 10;
+    /** p1 줄의 값: type,rot,x,y,hold,holdUsed,score,lines,garbage. 지금은 score와 lines만 의미가 있다. */
+    private static final int PLAYER_STATE_FIELDS = 9;
     private static final int PLAYER_STATE_SCORE_INDEX = 6;
+    private static final int PLAYER_STATE_LINES_INDEX = 7;
+    private static final String SESSION_SUFFIX = "Session";
+    private static final Gson GSON = new Gson();
 
-    /** 한 플레이어의 저장 항목(p1/p1Next/p1Bag/p1Board 줄의 값). */
-    public record PlayerData(String state, String next, String bag, String board) {
+    /** 한 플레이어의 저장 항목. 보드 정보가 없는 파일이면 session은 null. */
+    private record PlayerData(int score, int lines, SessionMemento session) {
     }
 
     /** 저장 목록에 보여 줄 요약. */
@@ -57,15 +66,8 @@ public final class SaveData {
 
     /** 지금 게임 상태를 저장 항목으로 묶는다. */
     public static SaveData fromPanel(GamePanel p) {
-        PlayerData one = new PlayerData(
-                playerState(p.p1Type, p.p1Rot, p.p1X, p.p1Y, p.p1Hold, p.p1HoldUsed, p.p1Score, p.p1Lines, p.p1Garbage),
-                joinIntegers(p.p1Next), joinIntegers(p.p1Bag), encodeBoard(p.board1));
-        PlayerData two = null;
-        if (p.isTwoPlayer) {
-            two = new PlayerData(
-                    playerState(p.p2Type, p.p2Rot, p.p2X, p.p2Y, p.p2Hold, p.p2HoldUsed, p.p2Score, p.p2Lines, p.p2Garbage),
-                    joinIntegers(p.p2Next), joinIntegers(p.p2Bag), encodeBoard(p.board2));
-        }
+        PlayerData one = new PlayerData(p.p1Score, p.p1Lines, p.snapshotSession(0));
+        PlayerData two = p.isTwoPlayer ? new PlayerData(p.p2Score, p.p2Lines, p.snapshotSession(1)) : null;
         return new SaveData(String.valueOf(p.getLoginUser()), String.valueOf(System.currentTimeMillis()),
                 p.isTwoPlayer ? 2 : 1, p.stage, p.bossHp, p.bossTimer, p.bossPattern.blueprintIndex(), p.gameTime,
                 one, two);
@@ -81,13 +83,17 @@ public final class SaveData {
         return map;
     }
 
-    /** 숫자 항목이 잘못됐으면 NumberFormatException. 빠진 항목은 기본값. */
+    /** 항목이 깨졌으면 예외(NumberFormatException, IllegalArgumentException 등). 빠진 공통 항목은 기본값. */
     public static SaveData fromMap(Map<String, String> map) {
+        int players = intOf(map, "players", 1);
+        int stage = intOf(map, "stage", 1);
+        PlayerData one = playerOf(map, "p1", 0, stage);
+        PlayerData two = players == 2 ? playerOf(map, "p2", 1, stage) : null;
         return new SaveData(map.getOrDefault("user", ""), map.getOrDefault("date", "0"),
-                intOf(map, "players", 1), intOf(map, "stage", 1), intOf(map, "bossHp", 0),
+                players, stage, intOf(map, "bossHp", 0),
                 intOf(map, "bossTimer", 0), intOf(map, "blueprint", -1),
                 map.containsKey("gameTime") ? Long.parseLong(map.get("gameTime")) : 0L,
-                playerOf(map, "p1"), playerOf(map, "p2"));
+                one, two);
     }
 
     /** 저장 목록용 요약. '='가 없는 줄은 건너뛴다. */
@@ -126,7 +132,7 @@ public final class SaveData {
         return lines;
     }
 
-    /** 저장된 상태를 게임에 되돌린다. 항목이 잘못됐으면 중간에 예외가 난다. */
+    /** 저장된 상태를 게임에 되돌린다. */
     public void applyTo(GamePanel p) {
         p.newGame(players == 2);
         p.stage = stage;
@@ -134,56 +140,63 @@ public final class SaveData {
         p.startStage(blueprint);
         p.bossHp = bossHp;
         p.restoreBossPatternTimer(bossTimer);
-        int[] state1 = parseIntList(p1.state());
-        p.p1Type = state1[0];
-        p.p1Rot = state1[1];
-        p.p1X = state1[2];
-        p.p1Y = state1[3];
-        p.p1Hold = state1[4];
-        p.p1HoldUsed = state1[5] == 1;
-        p.p1Score = state1[6];
-        p.p1Lines = state1[7];
-        p.p1Garbage = state1[8];
-        replaceAll(p.p1Next, p1.next());
-        replaceAll(p.p1Bag, p1.bag());
-        decodeBoard(p1.board(), p.board1);
+        restorePlayer(p, 0, p1);
         if (players == 2) {
-            int[] state2 = parseIntList(p2.state());
-            p.p2Type = state2[0];
-            p.p2Rot = state2[1];
-            p.p2X = state2[2];
-            p.p2Y = state2[3];
-            p.p2Hold = state2[4];
-            p.p2HoldUsed = state2[5] == 1;
-            p.p2Score = state2[6];
-            p.p2Lines = state2[7];
-            p.p2Garbage = state2[8];
-            replaceAll(p.p2Next, p2.next());
-            replaceAll(p.p2Bag, p2.bag());
-            decodeBoard(p2.board(), p.board2);
+            restorePlayer(p, 1, p2);
+        }
+    }
+
+    private static void restorePlayer(GamePanel p, int playerIndex, PlayerData player) {
+        if (player.session() != null) {
+            p.restoreSession(playerIndex, player.session());
+        } else {
+            p.restoreScore(playerIndex, player.score(), player.lines());
         }
     }
 
     private static void addPlayerLines(List<String> lines, String prefix, PlayerData player) {
-        lines.add(prefix + "=" + player.state());
-        lines.add(prefix + "Next=" + player.next());
-        lines.add(prefix + "Bag=" + player.bag());
-        lines.add(prefix + "Board=" + player.board());
+        lines.add(prefix + "=-1,0,0,0,-1,0," + player.score() + "," + player.lines() + ",0");
+        if (player.session() != null) {
+            lines.add(prefix + SESSION_SUFFIX + "=" + GSON.toJson(player.session()));
+        }
     }
 
-    private static PlayerData playerOf(Map<String, String> map, String prefix) {
-        return new PlayerData(map.getOrDefault(prefix, ""), map.getOrDefault(prefix + "Next", ""),
-                map.getOrDefault(prefix + "Bag", ""), map.getOrDefault(prefix + "Board", ""));
+    private static PlayerData playerOf(Map<String, String> map, String prefix, int playerIndex, int stage) {
+        int[] state = parseIntList(map.getOrDefault(prefix, ""));
+        if (state.length < PLAYER_STATE_FIELDS) {
+            throw new IllegalArgumentException("Broken player line: " + prefix);
+        }
+        SessionMemento session = GSON.fromJson(map.get(prefix + SESSION_SUFFIX), SessionMemento.class);
+        if (session == null && map.containsKey(prefix + "Board")) {
+            session = LegacySaveConverter.toSession(legacyPlayer(map, prefix, state), playerIndex, stage,
+                    System.currentTimeMillis() + playerIndex);
+        }
+        return new PlayerData(state[PLAYER_STATE_SCORE_INDEX], state[PLAYER_STATE_LINES_INDEX], session);
+    }
+
+    private static CoopPlayerSnapshot legacyPlayer(Map<String, String> map, String prefix, int[] state) {
+        CoopPlayerSnapshot player = new CoopPlayerSnapshot();
+        player.type = state[0];
+        player.hold = state[4];
+        player.holdUsed = state[5] == 1;
+        player.score = state[PLAYER_STATE_SCORE_INDEX];
+        player.lines = state[PLAYER_STATE_LINES_INDEX];
+        player.next = toList(map.getOrDefault(prefix + "Next", ""));
+        player.bag = toList(map.getOrDefault(prefix + "Bag", ""));
+        player.board = map.get(prefix + "Board");
+        return player;
+    }
+
+    private static List<Integer> toList(String csv) {
+        List<Integer> values = new ArrayList<>();
+        for (int value : parseIntList(csv)) {
+            values.add(value);
+        }
+        return values;
     }
 
     private static int intOf(Map<String, String> map, String key, int fallback) {
         return map.containsKey(key) ? Integer.parseInt(map.get(key)) : fallback;
-    }
-
-    private static String playerState(int type, int rot, int x, int y, int hold, boolean holdUsed, int score,
-                                      int lines, int garbage) {
-        return type + "," + rot + "," + x + "," + y + "," + hold + "," + (holdUsed ? 1 : 0)
-                + "," + score + "," + lines + "," + garbage;
     }
 
     private static int[] parseIntList(String csv) {
@@ -196,39 +209,5 @@ public final class SaveData {
             values[i] = Integer.parseInt(parts[i].trim());
         }
         return values;
-    }
-
-    private static String joinIntegers(ArrayList<Integer> values) {
-        StringBuilder joined = new StringBuilder();
-        for (int i = 0; i < values.size(); i++) {
-            if (i > 0) {
-                joined.append(',');
-            }
-            joined.append(values.get(i));
-        }
-        return joined.toString();
-    }
-
-    private static String encodeBoard(int[][] board) {
-        StringBuilder encoded = new StringBuilder();
-        for (int row = 0; row < BOARD_ROWS; row++) {
-            for (int col = 0; col < BOARD_COLS; col++) {
-                encoded.append(board[row][col]);
-            }
-        }
-        return encoded.toString();
-    }
-
-    private static void decodeBoard(String encoded, int[][] board) {
-        for (int i = 0; i < BOARD_ROWS * BOARD_COLS; i++) {
-            board[i / BOARD_COLS][i % BOARD_COLS] = encoded.charAt(i) - '0';
-        }
-    }
-
-    private static void replaceAll(ArrayList<Integer> target, String csv) {
-        target.clear();
-        for (int value : parseIntList(csv)) {
-            target.add(value);
-        }
     }
 }

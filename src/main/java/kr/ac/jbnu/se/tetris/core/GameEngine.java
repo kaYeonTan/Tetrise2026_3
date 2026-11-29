@@ -174,16 +174,30 @@ public class GameEngine {
 
 		int toClear = s.prepareLineClearAnimation();
 		if (toClear > 0) {
-			pendingLineClearCount = toClear;
-			lineClearAnim = true;
-			lineClearAnimStartMs = System.currentTimeMillis();
-			s.hideCurrentPiece();
-			bus.publish(new GameEvent(GameEventType.LINE_CLEAR_ANIM_START, s.playerIndex, toClear));
+			startLineClearAnim(s, toClear);
 			return;
 		}
 
 		if (!s.spawnPiece())
 			handleGameOver();
+	}
+
+	private void startLineClearAnim(GameSession s, int toClear) {
+		pendingLineClearCount = toClear;
+		lineClearAnim = true;
+		lineClearAnimStartMs = System.currentTimeMillis();
+		s.hideCurrentPiece();
+		bus.publish(new GameEvent(GameEventType.LINE_CLEAR_ANIM_START, s.playerIndex, toClear));
+	}
+
+	/** 불러오기용: 줄 삭제 연출 중에 저장한 상태(현재 블록 없이 가득 찬 줄이 남음)면 연출을 다시 시작한다. */
+	public void resumeInterruptedLineClear() {
+		GameSession s = sessions.get(0);
+		if (!isStarted || s.curPiece.getShape() != Tetrominoes.NO_SHAPE)
+			return;
+		int toClear = s.prepareLineClearAnimation();
+		if (toClear > 0)
+			startLineClearAnim(s, toClear);
 	}
 
 	void finishLineClearAnim() {

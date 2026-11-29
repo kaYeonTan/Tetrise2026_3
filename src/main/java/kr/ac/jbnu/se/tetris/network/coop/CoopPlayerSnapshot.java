@@ -3,7 +3,7 @@ package kr.ac.jbnu.se.tetris.network.coop;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 한 플레이어 보드·피스·큐 스냅샷 (JSON). */
+/** 엔진 도입 전 형식의 한 플레이어 보드·블록·큐. 예전 저장을 불러올 때만 쓴다. */
 public class CoopPlayerSnapshot {
 
 	public int type;

@@ -18,7 +18,6 @@ import java.io.InputStream;
 import java.io.Serial;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Random;
@@ -43,10 +42,14 @@ import kr.ac.jbnu.se.tetris.core.GameSession;
 import kr.ac.jbnu.se.tetris.core.PlayerAction;
 import kr.ac.jbnu.se.tetris.integration.ASinglePlayerBridge;
 import kr.ac.jbnu.se.tetris.integration.CoopEngineBridge;
+import kr.ac.jbnu.se.tetris.integration.GameEngineBridge;
 import kr.ac.jbnu.se.tetris.persistence.CoopGameMemento;
 import kr.ac.jbnu.se.tetris.persistence.LoadException;
+import kr.ac.jbnu.se.tetris.persistence.MementoMapper;
 import kr.ac.jbnu.se.tetris.persistence.SaveService;
 import kr.ac.jbnu.se.tetris.persistence.SaveSlotMeta;
+import kr.ac.jbnu.se.tetris.persistence.SessionMemento;
+import kr.ac.jbnu.se.tetris.piece.SevenBagRandomizer;
 import kr.ac.jbnu.se.tetris.repository.Repositories;
 import kr.ac.jbnu.se.tetris.menu.MenuView;
 import kr.ac.jbnu.se.tetris.menu.PauseView;
@@ -59,7 +62,6 @@ import kr.ac.jbnu.se.tetris.menu.TitleView;
 import kr.ac.jbnu.se.tetris.repository.KeyBindingRepository;
 import kr.ac.jbnu.se.tetris.repository.SaveRepository;
 import kr.ac.jbnu.se.tetris.network.coop.CoopNetworkBridge;
-import kr.ac.jbnu.se.tetris.network.coop.CoopSnapshotMapper;
 import com.google.gson.Gson;
 import kr.ac.jbnu.se.tetris.network.lobby.LobbyService;
 import kr.ac.jbnu.se.tetris.network.lobby.LobbyClient;
@@ -167,30 +169,15 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     public int msgTimer = 0;
     String resultMsg = "";
 
-    public int[][] board1 = new int[24][10];
-    public int p1Type, p1Rot, p1X, p1Y;
-    public int p1Hold = -1;
-    public boolean p1HoldUsed = false;
-    public final ArrayList<Integer> p1Next = new ArrayList<>();
-    public final ArrayList<Integer> p1Bag = new ArrayList<>();
+    /** 화면에 보여 줄 점수·줄 수. 게임 중에는 엔진 값을 따라가고, 스테이지가 바뀌어도 이어진다. */
     public int p1Score, p1Lines;
-    public int p1Garbage;
-    long p1DropCount;
     /** 좌·우: 첫 입력 후 이 시간(ms) 동안은 추가 이동 없음 (짧은 탭이 여러 칸으로 잡히는 것 방지) */
     static final int HORIZONTAL_DAS_DELAY_MS = 400;
     static final int HORIZONTAL_ARR_INTERVAL_MS = 90;
     static final int SOFT_DROP_REPEAT_MS = 50;
     int p1LeftCount, p1RightCount, p1DownCount;
 
-    public int[][] board2 = new int[24][10];
-    public int p2Type, p2Rot, p2X, p2Y;
-    public int p2Hold = -1;
-    public boolean p2HoldUsed = false;
-    public final ArrayList<Integer> p2Next = new ArrayList<>();
-    public final ArrayList<Integer> p2Bag = new ArrayList<>();
     public int p2Score, p2Lines;
-    public int p2Garbage;
-    long p2DropCount;
     int p2LeftCount, p2RightCount, p2DownCount;
 
     // 왼 오 아래 스페이스 회전 반대회전 홀드
@@ -238,10 +225,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     private final transient MaxMinBrain maxMinBrain = new MaxMinBrain();
     private final transient SoundManager soundManager;
     public int gravityMultiplier = 1;
-    boolean p1FastNext;
-    boolean p2FastNext;
-    boolean p1FastCurrent;
-    boolean p2FastCurrent;
     int[] temporaryPrimaryKeyMapping;
     int[] temporarySecondaryKeyMapping;
     long randomKeyEnd;
@@ -249,36 +232,20 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     /** 1인: A GameEngine + Board (B UI 위에 올림) */
     transient ASinglePlayerBridge aEngineBridge;
 
-    // I O T S Z J L P U V X F
-    static final int[][][] SHAPES = {
-        {{0, 1, 1, 1, 2, 1, 3, 1}, {2, 0, 2, 1, 2, 2, 2, 3}, {0, 2, 1, 2, 2, 2, 3, 2}, {1, 0, 1, 1, 1, 2, 1, 3}},
-        {{1, 0, 2, 0, 1, 1, 2, 1}, {1, 0, 2, 0, 1, 1, 2, 1}, {1, 0, 2, 0, 1, 1, 2, 1}, {1, 0, 2, 0, 1, 1, 2, 1}},
-        {{1, 0, 0, 1, 1, 1, 2, 1}, {1, 0, 1, 1, 2, 1, 1, 2}, {0, 1, 1, 1, 2, 1, 1, 2}, {1, 0, 0, 1, 1, 1, 1, 2}},
-        {{1, 0, 2, 0, 0, 1, 1, 1}, {1, 0, 1, 1, 2, 1, 2, 2}, {1, 1, 2, 1, 0, 2, 1, 2}, {0, 0, 0, 1, 1, 1, 1, 2}},
-        {{0, 0, 1, 0, 1, 1, 2, 1}, {2, 0, 1, 1, 2, 1, 1, 2}, {0, 1, 1, 1, 1, 2, 2, 2}, {1, 0, 0, 1, 1, 1, 0, 2}},
-        {{0, 0, 0, 1, 1, 1, 2, 1}, {1, 0, 2, 0, 1, 1, 1, 2}, {0, 1, 1, 1, 2, 1, 2, 2}, {1, 0, 1, 1, 0, 2, 1, 2}},
-        {{2, 0, 0, 1, 1, 1, 2, 1}, {1, 0, 1, 1, 1, 2, 2, 2}, {0, 1, 1, 1, 2, 1, 0, 2}, {0, 0, 1, 0, 1, 1, 1, 2}},
-        {{0, 0, 1, 0, 0, 1, 1, 1, 1, 2}, {1, 0, 2, 0, 0, 1, 1, 1, 2, 1}, {0, 0, 0, 1, 1, 1, 0, 2, 1, 2}, {0, 0, 1, 0, 2, 0, 0, 1, 1, 1}},
-        {{0, 0, 2, 0, 0, 1, 1, 1, 2, 1}, {0, 0, 1, 0, 0, 1, 0, 2, 1, 2}, {0, 0, 1, 0, 2, 0, 0, 1, 2, 1}, {0, 0, 1, 0, 1, 1, 0, 2, 1, 2}},
-        {{0, 0, 0, 1, 0, 2, 1, 2, 2, 2}, {0, 0, 1, 0, 2, 0, 0, 1, 0, 2}, {0, 0, 1, 0, 2, 0, 2, 1, 2, 2}, {2, 0, 2, 1, 0, 2, 1, 2, 2, 2}},
-        {{1, 0, 0, 1, 1, 1, 2, 1, 1, 2}, {1, 0, 0, 1, 1, 1, 2, 1, 1, 2}, {1, 0, 0, 1, 1, 1, 2, 1, 1, 2}, {1, 0, 0, 1, 1, 1, 2, 1, 1, 2}},
-        {{1, 0, 2, 0, 0, 1, 1, 1, 1, 2}, {1, 0, 0, 1, 1, 1, 2, 1, 2, 2}, {1, 0, 1, 1, 2, 1, 0, 2, 1, 2}, {0, 0, 0, 1, 1, 1, 2, 1, 1, 2}}
-    };
-
-    // 월킥. 0~3 시계방향(현재 회전 기준), 4~7 반시계
-    static final int[][][] KICK = {
-        {
-            {0, 0, -1, 0, -1, 1, 0, -2, -1, -2}, {0, 0, 1, 0, 1, -1, 0, 2, 1, 2},
-            {0, 0, 1, 0, 1, 1, 0, -2, 1, -2}, {0, 0, -1, 0, -1, -1, 0, 2, -1, 2},
-            {0, 0, 1, 0, 1, 1, 0, -2, 1, -2}, {0, 0, 1, 0, 1, -1, 0, 2, 1, 2},
-            {0, 0, -1, 0, -1, 1, 0, -2, -1, -2}, {0, 0, -1, 0, -1, -1, 0, 2, -1, 2}
-        },
-        {
-            {0, 0, -2, 0, 1, 0, -2, -1, 1, 2}, {0, 0, -1, 0, 2, 0, -1, 2, 2, -1},
-            {0, 0, 2, 0, -1, 0, 2, 1, -1, -2}, {0, 0, 1, 0, -2, 0, 1, -2, -2, 1},
-            {0, 0, -1, 0, 2, 0, -1, 2, 2, -1}, {0, 0, 2, 0, -1, 0, 2, 1, -1, -2},
-            {0, 0, 1, 0, -2, 0, 1, -2, -2, 1}, {0, 0, -2, 0, 1, 0, -2, -1, 1, 2}
-        }
+    /** 홀드·다음 칸 미리보기 모양 {x0,y0,x1,y1,...}. 순서: I O T S Z J L P U V X F */
+    private static final int[][] PREVIEW_SHAPES = {
+        {0, 1, 1, 1, 2, 1, 3, 1},
+        {1, 0, 2, 0, 1, 1, 2, 1},
+        {1, 0, 0, 1, 1, 1, 2, 1},
+        {1, 0, 2, 0, 0, 1, 1, 1},
+        {0, 0, 1, 0, 1, 1, 2, 1},
+        {0, 0, 0, 1, 1, 1, 2, 1},
+        {2, 0, 0, 1, 1, 1, 2, 1},
+        {0, 0, 1, 0, 0, 1, 1, 1, 1, 2},
+        {0, 0, 2, 0, 0, 1, 1, 1, 2, 1},
+        {0, 0, 0, 1, 0, 2, 1, 2, 2, 2},
+        {1, 0, 0, 1, 1, 1, 2, 1, 1, 2},
+        {1, 0, 2, 0, 0, 1, 1, 1, 1, 2}
     };
 
     @SuppressWarnings("this-escape")
@@ -420,7 +387,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (screen != SCREEN_GAME || stageClear) {
             return;
         }
-        updateGravity(deltaMillis);
+        updateGravity();
         if (screen != SCREEN_GAME || stageClear) {
             return;
         }
@@ -495,49 +462,23 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
     }
 
-    private void updateGravity(long deltaMillis) {
-        int speed = baseDropIntervalMillis();
-        int p1Speed = Math.max(1, speed / (p1FastCurrent ? 10 : gravityMultiplier));
-        if (!useAEngine() && runsLocalGravity(0)) {
-            p1DropCount += deltaMillis;
-            if (p1DropCount >= p1Speed) {
-                p1DropCount %= p1Speed;
-                if (canPlace(board1, p1Type, p1Rot, p1X, p1Y + 1)) {
-                    p1Y++;
-                } else {
-                    lockP1();
-                }
-            }
-        } else if (useAEngine()) {
-            aEngineBridge.setBaseGravityDelay(speed);
+    /** 1인 엔진은 Board 타이머가 낙하시키므로 낙하 간격과 점수 표시만 맞춘다. */
+    private void updateGravity() {
+        if (useAEngine()) {
+            aEngineBridge.setBaseGravityDelay(baseDropIntervalMillis());
             aEngineBridge.syncHud();
-        }
-        if (screen != SCREEN_GAME) {
-            return;
-        }
-        updateSecondPlayerGravity(speed, deltaMillis);
-    }
-
-    private void updateSecondPlayerGravity(int speed, long deltaMillis) {
-        if (isTwoPlayer && runsLocalGravity(1)) {
-            int p2Speed = Math.max(1, speed / (p2FastCurrent ? 10 : gravityMultiplier));
-            p2DropCount += deltaMillis;
-            if (p2DropCount >= p2Speed) {
-                p2DropCount %= p2Speed;
-                if (canPlace(board2, p2Type, p2Rot, p2X, p2Y + 1)) {
-                    p2Y++;
-                } else {
-                    lockP2();
-                }
-            }
         }
     }
 
     private void updateBossAndNetwork(long deltaMillis) {
-        if (useCoopEngineHost()) {
-            coopEngineBridge.tickHost(deltaMillis);
+        if (isDrivingCoopEngine()) {
+            coopEngineBridge.tick(deltaMillis);
         } else if (isOnlineCoop && useCoopEngineRender()) {
             coopEngineBridge.tickGuestLocal(localPlayerIndex, deltaMillis);
+        }
+        // 같은 PC 2인은 낙하 결과로 게임이 끝나거나 스테이지를 깨면 보스는 더 움직이지 않는다.
+        if (!isOnlineCoop && (screen != SCREEN_GAME || stageClear)) {
+            return;
         }
         if (!isOnlineCoop || localPlayerIndex == 0) {
             bossPattern.tick(deltaMillis, this);
@@ -594,18 +535,14 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         return localPlayerIndex == playerIndex;
     }
 
-    boolean runsLocalGravity(int playerIndex) {
-        if (useCoopEngineHost()) {
-            return false;
-        }
-        if (isOnlineCoop) {
-            return false;
-        }
-        return true;
+    /** 온라인 방장으로서 협동 엔진을 구동 중인가. */
+    public boolean useCoopEngineHost() {
+        return coopEngineBridge != null && coopEngineBridge.isOnlineHost();
     }
 
-    public boolean useCoopEngineHost() {
-        return coopEngineBridge != null && coopEngineBridge.isDrivingHost();
+    /** 이 PC가 협동 게임 진행을 결정하는가(같은 PC 2인 또는 온라인 방장). */
+    private boolean isDrivingCoopEngine() {
+        return coopEngineBridge != null && coopEngineBridge.isDriving();
     }
 
     public boolean useCoopEngineRender() {
@@ -745,27 +682,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         p2DownCount = 0;
     }
 
-    boolean raiseBoardAndPiece(int[][] board, boolean playerOne, int hole) {
-        if (!GarbageRows.hasEmptyTopRow(board)) {
-            return false;
-        }
-        int type = playerOne ? p1Type : p2Type;
-        int rot = playerOne ? p1Rot : p2Rot;
-        int y = playerOne ? p1Y : p2Y;
-        for (int i = 0; i < blockCount(type); i++) {
-            if (y + SHAPES[type][rot][i * 2 + 1] - 1 < 0) {
-                return false;
-            }
-        }
-        GarbageRows.insert(board, () -> hole);
-        if (playerOne) {
-            p1Y--;
-        } else {
-            p2Y--;
-        }
-        return true;
-    }
-
     @Override
     public void showBossWarning(String message) {
         bossWarning = true;
@@ -803,23 +719,11 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (garbageHole < 0 || garbageHole >= GameSession.WIDTH) {
             throw new IllegalArgumentException("Garbage hole must be on the board");
         }
-        if (useCoopEngineHost()) {
+        if (isDrivingCoopEngine()) {
             if (!coopEngineBridge.raiseGarbageLines(garbageHole, garbageHole)) {
                 gameEnd(false);
             }
-            return;
-        }
-        if (useAEngine()) {
-            if (!aEngineBridge.raiseGarbageLine(garbageHole)) {
-                gameEnd(false);
-            }
-            return;
-        }
-        if (!raiseBoardAndPiece(board1, true, garbageHole)) {
-            gameEnd(false);
-            return;
-        }
-        if (isTwoPlayer && !raiseBoardAndPiece(board2, false, garbageHole)) {
+        } else if (useAEngine() && !aEngineBridge.raiseGarbageLine(garbageHole)) {
             gameEnd(false);
         }
     }
@@ -862,11 +766,8 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (useAEngine()) {
             aEngineBridge.setGravityMultiplier(multiplier);
             aEngineBridge.setNextPieceGravityMultiplier(nextPieceMultiplier);
-        } else {
-            p1FastNext = true;
-            if (isTwoPlayer) {
-                p2FastNext = true;
-            }
+        } else if (coopEngineBridge != null) {
+            coopEngineBridge.setNextPieceGravityMultiplier(nextPieceMultiplier);
         }
     }
 
@@ -898,16 +799,15 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         gravityMultiplier = 1;
         blizzardEnd = 0;
         soundManager.stopManagedSfx(SfxType.STAGE_4_PATTERN);
-        p1FastNext = false;
-        p2FastNext = false;
-        p1FastCurrent = false;
-        p2FastCurrent = false;
         temporaryPrimaryKeyMapping = null;
         temporarySecondaryKeyMapping = null;
         randomKeyEnd = 0;
         clearInputRepeatState();
         if (aEngineBridge != null) {
             aEngineBridge.resetBossEffects();
+        }
+        if (coopEngineBridge != null) {
+            coopEngineBridge.resetBossEffects();
         }
     }
 
@@ -932,15 +832,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             return isSessionCellOccupied(coopEngineBridge.session(0), column, engineY)
                     || isSessionCellOccupied(coopEngineBridge.session(1), column, engineY);
         }
-        if (useAEngine()) {
-            return isSessionCellOccupied(aEngineBridge.session(), column, engineY);
-        }
-        int boardRow = 18 + row;
-        boolean occupied = board1[boardRow][column] != 0;
-        if (isTwoPlayer) {
-            occupied |= board2[boardRow][column] != 0;
-        }
-        return occupied;
+        return useAEngine() && isSessionCellOccupied(aEngineBridge.session(), column, engineY);
     }
 
     private boolean isSessionCellOccupied(GameSession session, int column, int engineY) {
@@ -1024,6 +916,51 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     public void restoreBossPatternTimer(int elapsedMillis) {
         bossPattern.restoreElapsed(elapsedMillis, this);
         bossTimer = bossPattern.elapsedMillis();
+    }
+
+    /** 저장용 한 플레이어의 엔진 상태. 구동 중인 엔진이 없으면 null. */
+    public SessionMemento snapshotSession(int playerIndex) {
+        GameSession session = sessionOf(playerIndex);
+        return session == null ? null : MementoMapper.fromSession(session);
+    }
+
+    /** 저장해 둔 한 플레이어의 엔진 상태를 되돌린다. */
+    public void restoreSession(int playerIndex, SessionMemento memento) {
+        if (useAEngine()) {
+            aEngineBridge.restoreSession(memento);
+        } else if (coopEngineBridge != null) {
+            coopEngineBridge.restorePlayer(playerIndex, memento);
+        }
+    }
+
+    /** 한 플레이어의 점수와 지운 줄 수만 되돌린다. */
+    public void restoreScore(int playerIndex, int score, int lines) {
+        if (useAEngine()) {
+            aEngineBridge.restoreScore(score, lines);
+        } else if (coopEngineBridge != null) {
+            coopEngineBridge.restoreScore(playerIndex, score, lines);
+        }
+    }
+
+    /** 협동 게임으로 넘어가기 전에 1인 엔진을 멈춘다. */
+    public void stopSinglePlayerEngine() {
+        if (aEngineBridge != null) {
+            aEngineBridge.stopAndHide();
+        }
+    }
+
+    private void startLocalCoopEngine() {
+        if (coopEngineBridge == null) {
+            coopEngineBridge = new CoopEngineBridge(this);
+        }
+        coopEngineBridge.startLocal(stage, random.nextLong());
+    }
+
+    private void stopCoopEngine() {
+        if (coopEngineBridge != null) {
+            coopEngineBridge.stop();
+            coopEngineBridge = null;
+        }
     }
 
     void ensureAEngineBridge() {
@@ -1126,12 +1063,9 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         bossAwakeningEffect = kr.ac.jbnu.se.tetris.effect.AwakeningEffect.forStage(stage).duration();
     }
 
+    /** 1인 엔진의 게임 종료 알림. */
     public void notifyEngineGameOver() {
-        if (useCoopEngineRender() || (isOnlineCoop && coopEngineBridge != null)) {
-            onCoopPlayerEliminated(localPlayerIndex >= 0 ? localPlayerIndex : 0);
-            return;
-        }
-        if (screen == SCREEN_GAME && !stageClear) {
+        if (!isTwoPlayer && screen == SCREEN_GAME && !stageClear) {
             gameEnd(false);
         }
     }
@@ -1176,7 +1110,12 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             }
             coopEliminated1 = true;
         }
-        if (isOnlineCoop && coopBridge != null) {
+        // 같은 PC 2인은 한쪽 보드가 가득 차면 바로 끝난다.
+        if (!isOnlineCoop) {
+            gameEnd(false);
+            return;
+        }
+        if (coopBridge != null) {
             coopBridge.syncEliminationState(playerIndex);
         }
         if (coopEliminated0 && coopEliminated1) {
@@ -1199,20 +1138,14 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
 
     public void newGame(boolean two) {
         isTwoPlayer = two;
-        if (isTwoPlayer && aEngineBridge != null) {
-            aEngineBridge.stopAndHide();
+        if (isTwoPlayer) {
+            stopSinglePlayerEngine();
         }
         stage = 1;
         p1Score = 0;
         p1Lines = 0;
-        p1Hold = -1;
-        p1Next.clear();
-        p1Bag.clear();
         p2Score = 0;
         p2Lines = 0;
-        p2Hold = -1;
-        p2Next.clear();
-        p2Bag.clear();
         saveFile = null;
         gameTime = 0;
         allClear = false;
@@ -1258,14 +1191,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         stageClearSoundPlayed = false;
         hitFlash.set(0);
         bossAwakeningEffect = 0;
-        board1 = new int[24][10];
-        board2 = new int[24][10];
-        p1Garbage = 0;
-        p2Garbage = 0;
-        p1HoldUsed = false;
-        p2HoldUsed = false;
-        p1DropCount = 0;
-        p2DropCount = 0;
         if (stage == 3 && restoredBlueprintIndex >= 0) {
             bossPattern.startStage(stage, this, restoredBlueprintIndex);
         } else {
@@ -1273,34 +1198,17 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
         pressed.clear();
         if (!isTwoPlayer) {
-            // 저장 호환용 GamePanel 상태도 A 엔진과 함께 초기화한다.
-            spawnP1();
+            stopCoopEngine();
             ensureAEngineBridge();
             aEngineBridge.startStage(stage, baseDropIntervalMillis());
+        } else if (!isOnlineCoop) {
+            startLocalCoopEngine();
         } else if (useCoopEngineHost()) {
+            // 온라인 협동을 처음 시작할 때는 beginOnlineCoop이 엔진을 만든다.
             coopEngineBridge.restartStageEngine(stage);
-        } else {
-            spawnP1();
-            spawnP2();
         }
         startBattleBgm();
         lastGameTickNanos = System.nanoTime();
-    }
-
-    void fillNext(ArrayList<Integer> next, ArrayList<Integer> bag) {
-        while (next.size() < 6) {
-            if (bag.isEmpty()) {
-                for (int i = 0; i < 7; i++) {
-                    bag.add(i);
-                }
-                Collections.shuffle(bag, random);
-                if (stage >= 3 && random.nextDouble() < 0.15) {
-                    int pentomino = 7 + random.nextInt(5);
-                    bag.add(random.nextInt(bag.size() + 1), pentomino);
-                }
-            }
-            next.add(bag.remove(0));
-        }
     }
 
     static int blockCount(int type) {
@@ -1336,291 +1244,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     public static int engineBlockValue(Tetrominoes shape) {
         int type = engineType(shape);
         return type < 0 ? 0 : blockValue(type);
-    }
-
-    boolean canPlace(int[][] board, int type, int rot, int x, int y) {
-        if (type < 0 || type >= SHAPES.length || rot < 0 || rot >= SHAPES[type].length) {
-            return false;
-        }
-        for (int i = 0; i < blockCount(type); i++) {
-            int bx = x + SHAPES[type][rot][i * 2];
-            int by = y + SHAPES[type][rot][i * 2 + 1];
-            if (bx < 0 || bx >= 10 || by < 0 || by >= 24) {
-                return false;
-            }
-            if (board[by][bx] != 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    void spawnP1() {
-        fillNext(p1Next, p1Bag);
-        p1Type = p1Next.remove(0);
-        fillNext(p1Next, p1Bag);
-        p1Rot = 0;
-        p1X = 3;
-        p1Y = 3;
-        p1FastCurrent = p1FastNext;
-        p1FastNext = false;
-        p1DropCount = 0;
-        if (!canPlace(board1, p1Type, p1Rot, p1X, p1Y)) {
-            gameEnd(false);
-        }
-    }
-
-    void spawnP2() {
-        fillNext(p2Next, p2Bag);
-        p2Type = p2Next.remove(0);
-        fillNext(p2Next, p2Bag);
-        p2Rot = 0;
-        p2X = 3;
-        p2Y = 3;
-        p2FastCurrent = p2FastNext;
-        p2FastNext = false;
-        p2DropCount = 0;
-        if (!canPlace(board2, p2Type, p2Rot, p2X, p2Y)) {
-            gameEnd(false);
-        }
-    }
-
-    void moveP1(int dx) {
-        if (canPlace(board1, p1Type, p1Rot, p1X + dx, p1Y)) {
-            p1X += dx;
-        }
-    }
-
-    void moveP2(int dx) {
-        if (canPlace(board2, p2Type, p2Rot, p2X + dx, p2Y)) {
-            p2X += dx;
-        }
-    }
-
-    void softDropP1() {
-        if (canPlace(board1, p1Type, p1Rot, p1X, p1Y + 1)) {
-            p1Y++;
-            p1Score += 1;
-            p1DropCount = 0;
-        }
-    }
-
-    void softDropP2() {
-        if (canPlace(board2, p2Type, p2Rot, p2X, p2Y + 1)) {
-            p2Y++;
-            p2Score += 1;
-            p2DropCount = 0;
-        }
-    }
-
-    void hardDropP1() {
-        while (canPlace(board1, p1Type, p1Rot, p1X, p1Y + 1)) {
-            p1Y++;
-            p1Score += 2;
-        }
-        lockP1();
-    }
-
-    void hardDropP2() {
-        while (canPlace(board2, p2Type, p2Rot, p2X, p2Y + 1)) {
-            p2Y++;
-            p2Score += 2;
-        }
-        lockP2();
-    }
-
-    void rotateP1(int dir) {
-        if (p1Type == 1) {
-            return;
-        }
-        int newRot = (p1Rot + dir + 4) % 4;
-        int[] kick = KICK[p1Type == 0 ? 1 : 0][dir == 1 ? p1Rot : 4 + p1Rot];
-        for (int i = 0; i < 5; i++) {
-            int nx = p1X + kick[i * 2];
-            int ny = p1Y - kick[i * 2 + 1];
-            if (canPlace(board1, p1Type, newRot, nx, ny)) {
-                p1X = nx;
-                p1Y = ny;
-                p1Rot = newRot;
-                return;
-            }
-        }
-    }
-
-    void rotateP2(int dir) {
-        if (p2Type == 1) {
-            return;
-        }
-        int newRot = (p2Rot + dir + 4) % 4;
-        int[] kick = KICK[p2Type == 0 ? 1 : 0][dir == 1 ? p2Rot : 4 + p2Rot];
-        for (int i = 0; i < 5; i++) {
-            int nx = p2X + kick[i * 2];
-            int ny = p2Y - kick[i * 2 + 1];
-            if (canPlace(board2, p2Type, newRot, nx, ny)) {
-                p2X = nx;
-                p2Y = ny;
-                p2Rot = newRot;
-                return;
-            }
-        }
-    }
-
-    void holdP1() {
-        if (p1HoldUsed) {
-            return;
-        }
-        if (p1Hold == -1) {
-            p1Hold = p1Type;
-            spawnP1();
-        } else {
-            int temp = p1Hold;
-            p1Hold = p1Type;
-            p1Type = temp;
-            p1Rot = 0;
-            p1X = 3;
-            p1Y = 3;
-            if (!canPlace(board1, p1Type, p1Rot, p1X, p1Y)) {
-                gameEnd(false);
-            }
-        }
-        p1HoldUsed = true;
-    }
-
-    void holdP2() {
-        if (p2HoldUsed) {
-            return;
-        }
-        if (p2Hold == -1) {
-            p2Hold = p2Type;
-            spawnP2();
-        } else {
-            int temp = p2Hold;
-            p2Hold = p2Type;
-            p2Type = temp;
-            p2Rot = 0;
-            p2X = 3;
-            p2Y = 3;
-            if (!canPlace(board2, p2Type, p2Rot, p2X, p2Y)) {
-                gameEnd(false);
-            }
-        }
-        p2HoldUsed = true;
-    }
-
-    void lockP1() {
-        playBlockLockSound();
-        for (int i = 0; i < blockCount(p1Type); i++) {
-            board1[p1Y + SHAPES[p1Type][p1Rot][i * 2 + 1]][p1X + SHAPES[p1Type][p1Rot][i * 2]] = blockValue(p1Type);
-        }
-        int n = checkLine(board1);
-        if (n > 0) {
-            p1Lines += n;
-            if (n == 1) p1Score += 100 * stage;
-            if (n == 2) p1Score += 300 * stage;
-            if (n == 3) p1Score += 500 * stage;
-            if (n == 4) p1Score += 800 * stage;
-            // System.out.println(p1Score);
-        }
-        p1HoldUsed = false;
-        // 보스 공격으로 쌓인 줄
-        while (p1Garbage > 0) {
-            p1Garbage--;
-            if (!addGarbage(board1)) {
-                gameEnd(false);
-                return;
-            }
-        }
-        notifyBossBoardChanged();
-        if (stageClear) {
-            return;
-        }
-        spawnP1();
-    }
-
-    void lockP2() {
-        playBlockLockSound();
-        for (int i = 0; i < blockCount(p2Type); i++) {
-            board2[p2Y + SHAPES[p2Type][p2Rot][i * 2 + 1]][p2X + SHAPES[p2Type][p2Rot][i * 2]] = blockValue(p2Type);
-        }
-        int n = checkLine(board2);
-        if (n > 0) {
-            p2Lines += n;
-            if (n == 1) p2Score += 100 * stage;
-            if (n == 2) p2Score += 300 * stage;
-            if (n == 3) p2Score += 500 * stage;
-            if (n == 4) p2Score += 800 * stage;
-        }
-        p2HoldUsed = false;
-        while (p2Garbage > 0) {
-            p2Garbage--;
-            if (!addGarbage(board2)) {
-                gameEnd(false);
-                return;
-            }
-        }
-        notifyBossBoardChanged();
-        if (stageClear) {
-            return;
-        }
-        spawnP2();
-    }
-
-    // 줄 지우고 보스 데미지까지
-    int checkLine(int[][] board) {
-        int count = removeFullLines(board);
-        if (count > 0 && !stageClear) {
-            if (stage == 3) {
-                playLineClearSound(count);
-                return count;
-            }
-            int damage = 0;
-            if (count == 1) damage = 10;
-            if (count == 2) damage = 25;
-            if (count == 3) damage = 40;
-            if (count == 4) damage = 60;
-            bossHp -= damage;
-            hitFlash.start();
-            triggerBossAwakening();
-            if (bossHp <= 0) {
-                bossHp = 0;
-                beginStageClearSequence();
-                pressed.clear();
-                bossPattern.stop(this);
-                playStageClearSound();
-            }
-        }
-        playLineClearSound(count);
-        return count;
-    }
-
-    private int removeFullLines(int[][] board) {
-        int count = 0;
-        for (int r = 23; r >= 0; r--) {
-            boolean full = true;
-            for (int c = 0; c < 10; c++) {
-                if (board[r][c] == 0) {
-                    full = false;
-                    break;
-                }
-            }
-            if (full) {
-                for (int rr = r; rr > 0; rr--) {
-                    board[rr] = board[rr - 1].clone();
-                }
-                board[0] = new int[10];
-                count++;
-                r++;
-            }
-        }
-        return count;
-    }
-
-    boolean addGarbage(int[][] board) {
-        if (!GarbageRows.hasEmptyTopRow(board)) {
-            return false;
-        }
-        GarbageRows.insert(board, () -> random.nextInt(board[0].length));
-        return true;
     }
 
     void gameEnd(boolean clear) {
@@ -2051,11 +1674,10 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
     void saveCoopToSlot(int slot) throws Exception {
-        CoopGameMemento mem;
-        if (useCoopEngineHost() && coopEngineBridge != null) {
-            mem = coopEngineBridge.createMemento(onlineCoopId != null ? onlineCoopId : java.util.UUID.randomUUID().toString());
-        } else {
-            mem = buildCoopMementoFromPanel();
+        String coopId = onlineCoopId != null ? onlineCoopId : java.util.UUID.randomUUID().toString();
+        CoopGameMemento mem = coopEngineBridge == null ? null : coopEngineBridge.createMemento(coopId);
+        if (mem == null) {
+            throw new IllegalStateException("진행 중인 협동 게임이 없어요.");
         }
         mem.onlineResume = isOnlineCoop;
         mem.lastRoomId = lastOnlineRoomId;
@@ -2064,31 +1686,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (coopBridge != null && coopBridge.isHost()) {
             coopBridge.notifySaved(slot, mem);
         }
-    }
-
-    public CoopGameMemento buildCoopMementoFromPanel() {
-        CoopGameMemento m = new CoopGameMemento();
-        String cid = onlineCoopId != null ? onlineCoopId : java.util.UUID.randomUUID().toString();
-        m.coopId = cid;
-        m.seed = random.nextLong();
-        m.stage = stage;
-        m.bossHp = bossHp;
-        m.bossMax = bossMax;
-        m.bossTimer = bossTimer;
-        m.gameTime = gameTime;
-        m.stageClear = stageClear;
-        m.stageAdvancePrompt = stageAdvancePrompt;
-        m.stageReadyPlayer0 = stageReadyPlayer0;
-        m.stageReadyPlayer1 = stageReadyPlayer1;
-        m.blizzardEnd = blizzardEnd;
-        m.blueprintIndex = bossPattern.blueprintIndex();
-        m.onlineResume = isOnlineCoop;
-        m.lastRoomId = lastOnlineRoomId;
-        m.player0Eliminated = coopEliminated0;
-        m.player1Eliminated = coopEliminated1;
-        m.gameOver = coopEliminated0 && coopEliminated1;
-        m.panelSnapshotJson = new Gson().toJson(CoopSnapshotMapper.fromPanel(this, cid));
-        return m;
     }
 
     public void openSettings() {
@@ -2330,37 +1927,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         g.drawRect(x + 2, y + 2, CELL_SIZE - 5, CELL_SIZE - 5);
     }
 
-    int panelGhostLandingY(int[][] board, int type, int rot, int x, int y) {
-        int gy = y;
-        while (canPlace(board, type, rot, x, gy + 1)) {
-            gy++;
-        }
-        return gy;
-    }
-
-    void drawLegacyActivePiece(Graphics2D g, int bx, int by, int[][] board, int type, int rot, int px, int py) {
-        if (type < 0 || type >= SHAPES.length) {
-            return;
-        }
-        int ghostY = panelGhostLandingY(board, type, rot, px, py);
-        if (ghostY != py) {
-            for (int i = 0; i < blockCount(type); i++) {
-                int cx = px + SHAPES[type][rot][i * 2];
-                int cy = ghostY + SHAPES[type][rot][i * 2 + 1];
-                if (cy >= 4) {
-                    drawGhostCell(g, bx + cx * 30, by + (cy - 4) * 30, blockValue(type));
-                }
-            }
-        }
-        for (int i = 0; i < blockCount(type); i++) {
-            int cx = px + SHAPES[type][rot][i * 2];
-            int cy = py + SHAPES[type][rot][i * 2 + 1];
-            if (cy >= 4) {
-                drawCell(g, bx + cx * 30, by + (cy - 4) * 30, 30, blockValue(type));
-            }
-        }
-    }
-
     void drawBox(Graphics2D g, int x, int y, int w, int h, String title) {
         g.setColor(new Color(0x1a1216));
         g.fillRect(x, y, w, h);
@@ -2375,7 +1941,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
     }
 
-    // 작은 블록 (홀드, 넥스트)
     void drawMini(Graphics2D g, int type, int x, int y) {
         if (type < 0) {
             return;
@@ -2384,8 +1949,22 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         int ox = type == 0 ? 0 : (type == 1 ? 0 : 9);
         int oy = type == 0 ? -9 : 0;
         for (int i = 0; i < blockCount(type); i++) {
-            drawCell(g, x + ox + SHAPES[type][0][i * 2] * size, y + oy + SHAPES[type][0][i * 2 + 1] * size, size, blockValue(type));
+            drawCell(g, x + ox + PREVIEW_SHAPES[type][i * 2] * size, y + oy + PREVIEW_SHAPES[type][i * 2 + 1] * size,
+                    size, blockValue(type));
         }
+    }
+
+    /** 화면에 그릴 게임의 엔진 연동. 협동 엔진이 있으면 그것, 1인이면 1인 엔진, 없으면 null. */
+    private GameEngineBridge activeBridge() {
+        if (useCoopEngineRender()) {
+            return coopEngineBridge;
+        }
+        return useAEngine() ? aEngineBridge : null;
+    }
+
+    private GameSession sessionOf(int playerIndex) {
+        GameEngineBridge bridge = activeBridge();
+        return bridge == null ? null : bridge.session(playerIndex);
     }
 
     void drawEngineSessionBoard(Graphics2D g, GameSession session, int boardX, int boardY, boolean blinkOn,
@@ -2444,26 +2023,8 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
 
     }
 
-    void drawSingleEngineBoard(Graphics2D g, int boardX, int boardY) {
-        if (aEngineBridge == null) {
-            return;
-        }
-        drawEngineSessionBoard(g, aEngineBridge.session(), boardX, boardY, aEngineBridge.isLineClearBlinkOn(), 0);
-    }
-
     boolean isPlayerBlueprintCellOccupied(int player, int row, int column) {
-        if (useCoopEngineRender()) {
-            GameSession session = coopEngineBridge.session(player);
-            int engineY = Blueprint.ROWS - 1 - row;
-            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE;
-        }
-        if (!isTwoPlayer && useAEngine()) {
-            GameSession session = aEngineBridge.session();
-            int engineY = Blueprint.ROWS - 1 - row;
-            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE;
-        }
-        int[][] board = player == 0 ? board1 : board2;
-        return board[18 + row][column] != 0;
+        return isSessionCellOccupied(sessionOf(player), column, Blueprint.ROWS - 1 - row);
     }
 
     boolean isBlueprintCellFilledByOtherPlayer(int player, int row, int column) {
@@ -2498,26 +2059,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (screen == SCREEN_RESULT || stageClear) {
             return false;
         }
-        int engineY = Blueprint.ROWS - 1 - row;
-        if (useCoopEngineRender()) {
-            return isSessionBlueprintActivePieceAt(coopEngineBridge.session(player), engineY, column);
-        }
-        if (useAEngine()) {
-            return isSessionBlueprintActivePieceAt(aEngineBridge.session(), engineY, column);
-        }
-        int type = player == 0 ? p1Type : p2Type;
-        int rot = player == 0 ? p1Rot : p2Rot;
-        int px = player == 0 ? p1X : p2X;
-        int py = player == 0 ? p1Y : p2Y;
-        int boardRow = 18 + row;
-        for (int i = 0; i < blockCount(type); i++) {
-            int cx = px + SHAPES[type][rot][i * 2];
-            int cy = py + SHAPES[type][rot][i * 2 + 1];
-            if (cx == column && cy == boardRow) {
-                return true;
-            }
-        }
-        return false;
+        return isSessionBlueprintActivePieceAt(sessionOf(player), Blueprint.ROWS - 1 - row, column);
     }
 
     private boolean isSessionBlueprintActivePieceAt(GameSession session, int engineY, int column) {
@@ -2657,44 +2199,36 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     private void drawGameBoards(Graphics2D g) {
         int bx = isTwoPlayer ? 190 : 490;
         int by = 104;
-        drawFirstPlayerBoard(g, bx, by);
-        drawFirstPlayerHold(g);
+        drawPlayerBoard(g, 0, bx, by);
+        drawHold(g, 0, isTwoPlayer ? 56 : 356);
         drawFirstPlayerQueue(g);
         drawSecondPlayerBoard(g, by);
     }
 
-    private void drawFirstPlayerBoard(Graphics2D g, int bx, int by) {
+    private void drawPlayerBoard(Graphics2D g, int player, int bx, int by) {
         drawBoardFrame(g, bx, by);
-        if (useCoopEngineRender()) {
-            drawEngineSessionBoard(g, coopEngineBridge.session(0), bx, by,
-                    coopEngineBridge.isLineClearBlinkOn(0), 0);
-        } else if (!useAEngine()) {
-            boolean gray0 = isCoopPlayerEliminated(0);
-            drawLegacyCells(g, board1, bx, by, gray0);
-            if (!gray0 && screen != SCREEN_RESULT && !stageClear) {
-                drawLegacyActivePiece(g, bx, by, board1, p1Type, p1Rot, p1X, p1Y);
-            }
-        } else {
-            drawSingleEngineBoard(g, bx, by);
+        GameEngineBridge bridge = activeBridge();
+        if (bridge != null) {
+            drawEngineSessionBoard(g, bridge.session(player), bx, by, bridge.isLineClearBlinkOn(player), player);
         }
-        drawBlueprintOverlay(g, bx, by, 0);
+        drawBlueprintOverlay(g, bx, by, player);
     }
 
-    private void drawFirstPlayerHold(Graphics2D g) {
-        int hx = isTwoPlayer ? 56 : 356;
-        drawBox(g, hx, 104, 116, 104, "홀드");
-        if (useCoopEngineRender()) {
-            GameSession coopS0 = coopEngineBridge.session(0);
-            if (coopS0 != null && !coopS0.hold.isEmpty()) {
-                drawMini(g, engineType(coopS0.hold.getStored()), hx + 22, 150);
-            }
-        } else if (!useAEngine()) {
-            drawMini(g, p1Hold, hx + 22, 150);
-        } else {
-            GameSession session = aEngineBridge.session();
-            if (session != null && !session.hold.isEmpty()) {
-                drawMini(g, engineType(session.hold.getStored()), hx + 22, 150);
-            }
+    private void drawHold(Graphics2D g, int player, int x) {
+        drawBox(g, x, 104, 116, 104, "홀드");
+        GameSession session = sessionOf(player);
+        if (session != null && !session.hold.isEmpty()) {
+            drawMini(g, engineType(session.hold.getStored()), x + 22, 150);
+        }
+    }
+
+    private void drawNextPieces(Graphics2D g, int player, int x, int y, int step) {
+        GameSession session = sessionOf(player);
+        if (session == null || session.randomizer == null) {
+            return;
+        }
+        for (int i = 0; i < SevenBagRandomizer.PREVIEW_COUNT; i++) {
+            drawMini(g, engineType(session.randomizer.peekAt(i)), x, y + i * step);
         }
     }
 
@@ -2714,18 +2248,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         // 2p도 똑같이
         if (isTwoPlayer) {
             int bx = 790;
-            drawBoardFrame(g, bx, by);
-            if (useCoopEngineRender()) {
-                drawEngineSessionBoard(g, coopEngineBridge.session(1), bx, by,
-                        coopEngineBridge.isLineClearBlinkOn(1), 1);
-            } else {
-                boolean gray1 = isCoopPlayerEliminated(1);
-                drawLegacyCells(g, board2, bx, by, gray1);
-                if (!gray1 && screen != SCREEN_RESULT && !stageClear) {
-                    drawLegacyActivePiece(g, bx, by, board2, p2Type, p2Rot, p2X, p2Y);
-                }
-            }
-            drawBlueprintOverlay(g, bx, by, 1);
+            drawPlayerBoard(g, 1, bx, by);
             drawSecondPlayerHoldAndQueue(g);
             drawBox(g, 1108, 524, 132, 176, null);
             drawScorePanel(g, 1108, 524, p2Score, p2Lines, onlineCoopPlayerLabel(1));
@@ -2743,58 +2266,19 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
     private void drawFirstCoopQueue(Graphics2D g) {
-            drawBox(g, 56, 226, 116, 280, "다음");
-            for (int i = 0; i < 3; i++) {
-                if (useCoopEngineRender()) {
-                    GameSession coopS0 = coopEngineBridge.session(0);
-                    if (coopS0 != null && coopS0.randomizer != null) {
-                        drawMini(g, engineType(coopS0.randomizer.peekAt(i)), 56 + 22, 270 + i * 76);
-                    }
-                } else if (i < p1Next.size()) {
-                    drawMini(g, p1Next.get(i), 56 + 22, 270 + i * 76);
-                }
-            }
+        drawBox(g, 56, 226, 116, 280, "다음");
+        drawNextPieces(g, 0, 56 + 22, 270, 76);
     }
 
     private void drawSinglePlayerQueue(Graphics2D g) {
-            drawBox(g, 808, 104, 116, 400, "다음");
-            if (!useAEngine()) {
-                for (int i = 0; i < 5; i++) {
-                    if (i < p1Next.size()) {
-                        drawMini(g, p1Next.get(i), 808 + 22, 146 + i * 70);
-                    }
-                }
-            } else {
-                GameSession session = aEngineBridge.session();
-                if (session != null && session.randomizer != null) {
-                    for (int i = 0; i < 3; i++) {
-                        drawMini(g, engineType(session.randomizer.peekAt(i)), 808 + 22, 146 + i * 70);
-                    }
-                }
-            }
+        drawBox(g, 808, 104, 116, 400, "다음");
+        drawNextPieces(g, 0, 808 + 22, 146, 70);
     }
 
     private void drawSecondPlayerHoldAndQueue(Graphics2D g) {
-            drawBox(g, 1108, 104, 116, 104, "홀드");
-            if (useCoopEngineRender()) {
-                GameSession coopS1 = coopEngineBridge.session(1);
-                if (coopS1 != null && !coopS1.hold.isEmpty()) {
-                    drawMini(g, engineType(coopS1.hold.getStored()), 1108 + 22, 150);
-                }
-            } else {
-                drawMini(g, p2Hold, 1108 + 22, 150);
-            }
-            drawBox(g, 1108, 226, 116, 280, "다음");
-            for (int i = 0; i < 3; i++) {
-                if (useCoopEngineRender()) {
-                    GameSession coopS1 = coopEngineBridge.session(1);
-                    if (coopS1 != null && coopS1.randomizer != null) {
-                        drawMini(g, engineType(coopS1.randomizer.peekAt(i)), 1108 + 22, 270 + i * 76);
-                    }
-                } else if (i < p2Next.size()) {
-                    drawMini(g, p2Next.get(i), 1108 + 22, 270 + i * 76);
-                }
-            }
+        drawHold(g, 1, 1108);
+        drawBox(g, 1108, 226, 116, 280, "다음");
+        drawNextPieces(g, 1, 1108 + 22, 270, 76);
     }
 
     private void drawGameHud(Graphics2D g, kr.ac.jbnu.se.tetris.render.GameView view) {
@@ -2835,22 +2319,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
         for (int r = 1; r < 20; r++) {
             g.fillRect(bx, by + r * 30, 300, 1);
-        }
-    }
-
-    private void drawLegacyCells(Graphics2D g, int[][] board, int bx, int by, boolean gray) {
-        for (int r = 4; r < 24; r++) {
-            for (int c = 0; c < 10; c++) {
-                if (board[r][c] != 0) {
-                    int x = bx + c * 30;
-                    int y = by + (r - 4) * 30;
-                    if (gray) {
-                        drawCellGray(g, x, y);
-                    } else {
-                        drawCell(g, x, y, 30, board[r][c]);
-                    }
-                }
-            }
         }
     }
 
@@ -3147,7 +2615,8 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             int[] mapping = onlineKeyMapping(mem, localPlayerIndex);
             if (mapping != null) {
                 temporaryPrimaryKeyMapping = mapping;
-                temporarySecondaryKeyMapping = null;
+                temporarySecondaryKeyMapping = isOnlineCoop || mem.randomKeyMappingForPlayer1 == null
+                        ? null : mem.randomKeyMappingForPlayer1.clone();
                 randomKeyEnd = mem.randomKeyEnd;
                 return;
             }
@@ -3364,85 +2833,17 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
     private void applyCoopGameplayAction(int playerIndex, PlayerAction action, boolean fromNetwork) {
-        if (useCoopEngineHost()) {
+        boolean ownOnlineInput = isOnlineCoop && coopBridge != null && !fromNetwork && localPlayerIndex == playerIndex;
+        if (isDrivingCoopEngine()) {
             coopEngineBridge.applyAction(playerIndex, action);
-            if (!fromNetwork && isOnlineCoop && coopBridge != null && localPlayerIndex == playerIndex) {
+            if (ownOnlineInput) {
                 coopBridge.sendLocalAction(action);
             }
-        } else if (isOnlineCoop && coopBridge != null && !coopBridge.isHost()) {
-            if (!fromNetwork && localPlayerIndex == playerIndex) {
-                if (coopEngineBridge != null) {
-                    coopEngineBridge.applyGuestOptimistic(playerIndex, action);
-                }
-                coopBridge.sendLocalAction(action);
+        } else if (ownOnlineInput && !coopBridge.isHost()) {
+            if (coopEngineBridge != null) {
+                coopEngineBridge.applyGuestOptimistic(playerIndex, action);
             }
-        } else {
-            switch (playerIndex) {
-                case 0:
-                    applyActionP1(action);
-                    break;
-                case 1:
-                    applyActionP2(action);
-                    break;
-                default:
-                    return;
-            }
-        }
-    }
-
-    void applyActionP1(PlayerAction action) {
-        switch (action) {
-            case MOVE_LEFT:
-                moveP1(-1);
-                break;
-            case MOVE_RIGHT:
-                moveP1(1);
-                break;
-            case SOFT_DROP:
-                softDropP1();
-                break;
-            case HARD_DROP:
-                hardDropP1();
-                break;
-            case ROTATE_CW:
-                rotateP1(1);
-                break;
-            case ROTATE_CCW:
-                rotateP1(-1);
-                break;
-            case HOLD:
-                holdP1();
-                break;
-            default:
-                break;
-        }
-    }
-
-    void applyActionP2(PlayerAction action) {
-        switch (action) {
-            case MOVE_LEFT:
-                moveP2(-1);
-                break;
-            case MOVE_RIGHT:
-                moveP2(1);
-                break;
-            case SOFT_DROP:
-                softDropP2();
-                break;
-            case HARD_DROP:
-                hardDropP2();
-                break;
-            case ROTATE_CW:
-                rotateP2(1);
-                break;
-            case ROTATE_CCW:
-                rotateP2(-1);
-                break;
-            case HOLD:
-                holdP2();
-                break;
-            default:
-                break;
+            coopBridge.sendLocalAction(action);
         }
     }
 

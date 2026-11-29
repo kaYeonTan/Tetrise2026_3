@@ -61,4 +61,38 @@ public class SrsRotationTest {
 			assertEquals(y, s.curY);
 		}
 	}
+
+	@Test
+	void everyPieceCanRotateAgainstAWallOrFloorOnAnEmptyBoard() {
+		for (Tetrominoes piece : Tetrominoes.values()) {
+			if (piece == Tetrominoes.NO_SHAPE)
+				continue;
+			for (int turns = 0; turns < 4; turns++) {
+				// 0: 왼쪽 벽, 1: 오른쪽 벽, 2: 바닥, 3: 생성 직후
+				for (int place = 0; place < 4; place++) {
+					for (boolean clockwise : new boolean[] { true, false }) {
+						GameSession s = new GameSession(0);
+						if (place == 3) {
+							s.spawnShape(piece);
+						} else {
+							s.curPiece.setShape(piece);
+							s.curX = 5;
+							s.curY = 10;
+						}
+						for (int i = 0; i < turns; i++)
+							assertTrue(s.tryRotate(true));
+						while (place < 2 && s.tryMove(s.curPiece, s.curX + (place == 0 ? -1 : 1), s.curY)) {
+							// 벽에 닿을 때까지 이동
+						}
+						while (place == 2 && s.oneLineDown()) {
+							// 바닥까지 내림
+						}
+						assertTrue(s.tryRotate(clockwise),
+								piece + " turns " + turns + " place " + place + " cw " + clockwise);
+					}
+				}
+			}
+		}
+	}
+
 }

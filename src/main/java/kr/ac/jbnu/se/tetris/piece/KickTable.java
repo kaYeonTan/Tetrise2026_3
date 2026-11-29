@@ -1,14 +1,14 @@
 package kr.ac.jbnu.se.tetris.piece;
 
-// 가이드라인 SRS wall kick (dx, dy) dy는 아래가 +
+// 가이드라인 SRS wall kick (dx, dy). dy는 보드 좌표처럼 위가 +. 상태 이름은 SRS 기준(SPAWN, R, TWO, L)
 public class KickTable {
 
 	static final int[][] JLSTZ_0_R = { { 0, 0 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 } };
 	static final int[][] JLSTZ_R_0 = { { 0, 0 }, { 1, 0 }, { 1, -1 }, { 0, 2 }, { 1, 2 } };
-	static final int[][] JLSTZ_R_2 = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, -2 }, { 1, -2 } };
-	static final int[][] JLSTZ_2_R = { { 0, 0 }, { -1, 0 }, { -1, -1 }, { 0, 2 }, { -1, 2 } };
-	static final int[][] JLSTZ_2_L = { { 0, 0 }, { 1, 0 }, { 1, -1 }, { 0, 2 }, { 1, 2 } };
-	static final int[][] JLSTZ_L_2 = { { 0, 0 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 } };
+	static final int[][] JLSTZ_R_2 = { { 0, 0 }, { 1, 0 }, { 1, -1 }, { 0, 2 }, { 1, 2 } };
+	static final int[][] JLSTZ_2_R = { { 0, 0 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 } };
+	static final int[][] JLSTZ_2_L = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, -2 }, { 1, -2 } };
+	static final int[][] JLSTZ_L_2 = { { 0, 0 }, { -1, 0 }, { -1, -1 }, { 0, 2 }, { -1, 2 } };
 	static final int[][] JLSTZ_L_0 = { { 0, 0 }, { -1, 0 }, { -1, -1 }, { 0, 2 }, { -1, 2 } };
 	static final int[][] JLSTZ_0_L = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, -2 }, { 1, -2 } };
 
