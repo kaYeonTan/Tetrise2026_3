@@ -50,7 +50,7 @@ public final class JsonCoopGameRepository implements CoopGameRepository {
 		}
 		try {
 			CoopGameMemento m = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), CoopGameMemento.class);
-			if (m == null || m.version != CoopGameMemento.VERSION) {
+			if (m == null || m.schemaVersion != CoopGameMemento.VERSION) {
 				throw new LoadException("저장 형식이 맞지 않아요.");
 			}
 			return m;

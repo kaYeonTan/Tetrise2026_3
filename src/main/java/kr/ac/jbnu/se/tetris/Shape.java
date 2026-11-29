@@ -15,7 +15,7 @@ public class Shape {
 
 	public Shape() {
 		coords = new int[5][2];
-		setShape(Tetrominoes.NoShape);
+		setShape(Tetrominoes.NO_SHAPE);
 	}
 
 	public static boolean isPentomino(Tetrominoes shape) {
@@ -31,7 +31,7 @@ public class Shape {
 		pieceShape = shape;
 		rotationState = RotationState.SPAWN;
 
-		if (shape == Tetrominoes.NoShape) {
+		if (shape == Tetrominoes.NO_SHAPE) {
 			blockCount = 0;
 			return;
 		}
@@ -46,19 +46,19 @@ public class Shape {
 
 	static int[][] spawnCoords(Tetrominoes shape) {
 		switch (shape) {
-		case ZShape:
+		case Z_SHAPE:
 			return new int[][] { { 0, -1 }, { 0, 0 }, { -1, 0 }, { -1, 1 } };
-		case SShape:
+		case S_SHAPE:
 			return new int[][] { { 0, -1 }, { 0, 0 }, { 1, 0 }, { 1, 1 } };
-		case LineShape:
+		case LINE_SHAPE:
 			return new int[][] { { 0, -1 }, { 0, 0 }, { 0, 1 }, { 0, 2 } };
-		case TShape:
+		case T_SHAPE:
 			return new int[][] { { -1, 0 }, { 0, 0 }, { 1, 0 }, { 0, 1 } };
-		case SquareShape:
+		case SQUARE_SHAPE:
 			return new int[][] { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } };
-		case LShape:
+		case L_SHAPE:
 			return new int[][] { { -1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } };
-		case MirroredLShape:
+		case MIRRORED_L_SHAPE:
 			return new int[][] { { 1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } };
 		case P5_P:
 			return new int[][] { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, 2 } };
@@ -124,7 +124,7 @@ public class Shape {
 	}
 
 	public Shape rotateLeft() {
-		if (pieceShape == Tetrominoes.SquareShape)
+		if (pieceShape == Tetrominoes.SQUARE_SHAPE)
 			return this;
 
 		Shape result = new Shape();
@@ -140,7 +140,7 @@ public class Shape {
 	}
 
 	public Shape rotateRight() {
-		if (pieceShape == Tetrominoes.SquareShape)
+		if (pieceShape == Tetrominoes.SQUARE_SHAPE)
 			return this;
 
 		Shape result = new Shape();

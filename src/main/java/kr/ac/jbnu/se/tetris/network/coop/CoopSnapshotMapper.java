@@ -150,19 +150,19 @@ public final class CoopSnapshotMapper {
 		dst.lines = sm.linesRemoved;
 		dst.holdUsed = sm.holdLocked;
 		dst.board = sessionMementoToBoardString(sm);
-		Tetrominoes active = Tetrominoes.valueOf(sm.activeShape);
+		Tetrominoes active = Tetrominoes.fromSavedName(sm.activeShape);
 		dst.type = GamePanel.engineType(active);
 		dst.x = sm.curX;
 		dst.y = 23 - sm.curY;
-		Tetrominoes hold = Tetrominoes.valueOf(sm.holdShape);
-		dst.hold = hold == Tetrominoes.NoShape ? -1 : GamePanel.engineType(hold);
+		Tetrominoes hold = Tetrominoes.fromSavedName(sm.holdShape);
+		dst.hold = hold == Tetrominoes.NO_SHAPE ? -1 : GamePanel.engineType(hold);
 		dst.rot = 0;
 		dst.next = new ArrayList<>();
 		if (sm.randomizer != null && sm.randomizer.bagOrder != null) {
 			int limit = Math.min(3, sm.randomizer.bagOrder.length);
 			for (int i = 0; i < limit; i++) {
 				Tetrominoes peek = sm.randomizer.bagOrder[i];
-				if (peek != null && peek != Tetrominoes.NoShape) {
+				if (peek != null && peek != Tetrominoes.NO_SHAPE) {
 					dst.next.add(GamePanel.engineType(peek));
 				}
 			}
@@ -180,8 +180,8 @@ public final class CoopSnapshotMapper {
 				int ey = 23 - pr;
 				int v = 0;
 				if (sm.cells != null && ey < GameSession.HEIGHT) {
-					Tetrominoes t = Tetrominoes.valueOf(sm.cells[ey * GameSession.WIDTH + x]);
-					if (t != Tetrominoes.NoShape) {
+					Tetrominoes t = Tetrominoes.fromSavedName(sm.cells[ey * GameSession.WIDTH + x]);
+					if (t != Tetrominoes.NO_SHAPE) {
 						v = GamePanel.engineBlockValue(t);
 					}
 				}

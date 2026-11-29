@@ -847,7 +847,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
 
     @Override
     public void replaceCurrentPiece(Tetrominoes type) {
-        if (type == null || type == Tetrominoes.NoShape) {
+        if (type == null || type == Tetrominoes.NO_SHAPE) {
             return;
         }
         if (useAEngine()) {
@@ -944,7 +944,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
     private boolean isSessionCellOccupied(GameSession session, int column, int engineY) {
-        return session != null && session.shapeAt(column, engineY) != Tetrominoes.NoShape;
+        return session != null && session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE;
     }
 
     @Override
@@ -985,7 +985,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         for (int row = 0; row < Blueprint.ROWS; row++) {
             int engineY = Blueprint.ROWS - 1 - row;
             for (int column = 0; column < Blueprint.COLUMNS; column++) {
-                if (session.shapeAt(column, engineY) != Tetrominoes.NoShape) {
+                if (session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE) {
                     mask |= 1L << (row * Blueprint.COLUMNS + column);
                 }
             }
@@ -1317,13 +1317,13 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             return -1;
         }
         return switch (shape) {
-            case LineShape -> 0;
-            case SquareShape -> 1;
-            case TShape -> 2;
-            case SShape -> 3;
-            case ZShape -> 4;
-            case MirroredLShape -> 5;
-            case LShape -> 6;
+            case LINE_SHAPE -> 0;
+            case SQUARE_SHAPE -> 1;
+            case T_SHAPE -> 2;
+            case S_SHAPE -> 3;
+            case Z_SHAPE -> 4;
+            case MIRRORED_L_SHAPE -> 5;
+            case L_SHAPE -> 6;
             case P5_P -> 7;
             case P5_U -> 8;
             case P5_V -> 9;
@@ -2170,27 +2170,43 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
     }
 
+    String coopSlotTitle() {
+        if (coopSlotMode == 1) {
+            return "협동 저장 · 슬롯 선택";
+        }
+        if (coopSlotMode == 3) {
+            return "참가자 저장 · 슬롯 선택";
+        }
+        return "협동 불러오기 · 슬롯 선택";
+    }
+
+    String coopSlotHint() {
+        if (coopSlotMode == 3) {
+            return guestSaveSlotHint();
+        }
+        if (loginUser != null) {
+            return "로그인: " + loginUser;
+        }
+        boolean needsLogin = isOnlineCoop || coopSlotMode == 2;
+        return needsLogin ? "온라인 협동은 로그인이 필요해요." : "게스트는 `_local` 슬롯에 저장됩니다.";
+    }
+
+    private String guestSaveSlotHint() {
+        boolean allFull = loginUser != null && SaveService.allCoopSlotsOccupied(loginUser);
+        return allFull
+                ? "슬롯이 가득 찼어요. 덮어쓸 슬롯을 고르세요. (기본: 슬롯 " + onlineCoopHostSaveSlot + ")"
+                : "방장과 같은 슬롯 " + onlineCoopHostSaveSlot + "에 저장해 주세요.";
+    }
+
     void drawCoopSlots(Graphics2D g) {
         g.setColor(new Color(8, 6, 10, 190));
         g.fillRect(0, 0, 1280, 720);
         drawPanel(g, 300, 100, 680, 520);
         g.setFont(fontBold.deriveFont(30f));
-        String title = coopSlotMode == 1 ? "협동 저장 · 슬롯 선택"
-                : coopSlotMode == 3 ? "참가자 저장 · 슬롯 선택" : "협동 불러오기 · 슬롯 선택";
-        centerText(g, title, 150, new Color(0x1a1216), new Color(0xefe0bf));
+        centerText(g, coopSlotTitle(), 150, new Color(0x1a1216), new Color(0xefe0bf));
         g.setFont(baseFont.deriveFont(16f));
         g.setColor(new Color(0x1a1216));
-        String hint;
-        if (coopSlotMode == 3) {
-            boolean allFull = loginUser != null && SaveService.allCoopSlotsOccupied(loginUser);
-            hint = allFull
-                    ? "슬롯이 가득 찼어요. 덮어쓸 슬롯을 고르세요. (기본: 슬롯 " + onlineCoopHostSaveSlot + ")"
-                    : "방장과 같은 슬롯 " + onlineCoopHostSaveSlot + "에 저장해 주세요.";
-        } else if (isOnlineCoop || coopSlotMode == 2) {
-            hint = loginUser == null ? "온라인 협동은 로그인이 필요해요." : "로그인: " + loginUser;
-        } else {
-            hint = loginUser == null ? "게스트는 `_local` 슬롯에 저장됩니다." : "로그인: " + loginUser;
-        }
+        String hint = coopSlotHint();
         g.drawString(hint, 640 - g.getFontMetrics().stringWidth(hint) / 2, 188);
         for (int i = 0; i < 3; i++) {
             SaveSlotMeta meta = i < coopSlotList.size() ? coopSlotList.get(i) : new SaveSlotMeta(i + 1, false, "비어 있음", 0);
@@ -2380,7 +2396,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         boolean gray = isCoopPlayerEliminated(playerIndex);
         drawEngineSettledCells(g, session, boardX, boardY, blinkOn, gray);
 
-        if (gray || screen == SCREEN_RESULT || stageClear || session.curPiece.getShape() == Tetrominoes.NoShape) {
+        if (gray || screen == SCREEN_RESULT || stageClear || session.curPiece.getShape() == Tetrominoes.NO_SHAPE) {
             return;
         }
         int blockVal = engineBlockValue(session.curPiece.getShape());
@@ -2410,7 +2426,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             boolean blinkRow = !gray && blinkOn && session.lineClearBlinkRows[engineY];
             for (int column = 0; column < 10; column++) {
                 Tetrominoes shape = session.shapeAt(column, engineY);
-                if (shape == Tetrominoes.NoShape) {
+                if (shape == Tetrominoes.NO_SHAPE) {
                     continue;
                 }
                 int x = boardX + column * 30;
@@ -2439,12 +2455,12 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         if (useCoopEngineRender()) {
             GameSession session = coopEngineBridge.session(player);
             int engineY = Blueprint.ROWS - 1 - row;
-            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NoShape;
+            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE;
         }
         if (!isTwoPlayer && useAEngine()) {
             GameSession session = aEngineBridge.session();
             int engineY = Blueprint.ROWS - 1 - row;
-            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NoShape;
+            return session != null && session.shapeAt(column, engineY) != Tetrominoes.NO_SHAPE;
         }
         int[][] board = player == 0 ? board1 : board2;
         return board[18 + row][column] != 0;
@@ -2505,7 +2521,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
     private boolean isSessionBlueprintActivePieceAt(GameSession session, int engineY, int column) {
-        if (session == null || session.curPiece.getShape() == Tetrominoes.NoShape) {
+        if (session == null || session.curPiece.getShape() == Tetrominoes.NO_SHAPE) {
             return false;
         }
         for (int i = 0; i < session.curPiece.blockCount(); i++) {

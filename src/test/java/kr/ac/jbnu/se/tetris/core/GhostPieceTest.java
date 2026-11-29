@@ -11,7 +11,7 @@ public class GhostPieceTest {
 	@Test
 	void ghostYBelowCurrentWhenAirborne() {
 		GameSession s = new GameSession(0);
-		s.curPiece.setShape(Tetrominoes.LineShape);
+		s.curPiece.setShape(Tetrominoes.LINE_SHAPE);
 		s.curX = 5;
 		s.curY = 18;
 		assertTrue(s.ghostLandingY() < s.curY);

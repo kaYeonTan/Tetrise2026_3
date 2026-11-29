@@ -5,7 +5,7 @@ import kr.ac.jbnu.se.tetris.Tetrominoes;
 // F-03 홀드 칸
 public class HoldSlot {
 
-	Tetrominoes stored = Tetrominoes.NoShape;
+	Tetrominoes stored = Tetrominoes.NO_SHAPE;
 
 	public Tetrominoes getStored() {
 		return stored;
@@ -16,10 +16,10 @@ public class HoldSlot {
 	}
 
 	public void clear() {
-		stored = Tetrominoes.NoShape;
+		stored = Tetrominoes.NO_SHAPE;
 	}
 
 	public boolean isEmpty() {
-		return stored == Tetrominoes.NoShape;
+		return stored == Tetrominoes.NO_SHAPE;
 	}
 }

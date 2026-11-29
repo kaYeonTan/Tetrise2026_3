@@ -14,8 +14,8 @@ public class SevenBagRandomizer implements Randomizer {
 
 	public static final int PREVIEW_COUNT = 3;
 
-	static final Tetrominoes[] POOL = { Tetrominoes.ZShape, Tetrominoes.SShape, Tetrominoes.LineShape,
-			Tetrominoes.TShape, Tetrominoes.SquareShape, Tetrominoes.LShape, Tetrominoes.MirroredLShape };
+	static final Tetrominoes[] POOL = { Tetrominoes.Z_SHAPE, Tetrominoes.S_SHAPE, Tetrominoes.LINE_SHAPE,
+			Tetrominoes.T_SHAPE, Tetrominoes.SQUARE_SHAPE, Tetrominoes.L_SHAPE, Tetrominoes.MIRRORED_L_SHAPE };
 
 	long seed;
 	ReplayRandom r;
@@ -75,7 +75,7 @@ public class SevenBagRandomizer implements Randomizer {
 
 	public Tetrominoes peekAt(int offset) {
 		if (offset < 0)
-			return Tetrominoes.NoShape;
+			return Tetrominoes.NO_SHAPE;
 		ensureQueue(offset + 1);
 		return queue.get(offset);
 	}

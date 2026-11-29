@@ -8,9 +8,9 @@ public enum KickGroup {
 	O;
 
 	public static KickGroup from(Tetrominoes shape) {
-		if (shape == Tetrominoes.LineShape)
+		if (shape == Tetrominoes.LINE_SHAPE)
 			return I;
-		if (shape == Tetrominoes.SquareShape)
+		if (shape == Tetrominoes.SQUARE_SHAPE)
 			return O;
 		return JLSTZ;
 	}

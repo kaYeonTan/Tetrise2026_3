@@ -17,7 +17,7 @@ import kr.ac.jbnu.se.tetris.ui.router.ScreenRouter;
 /** F-06 협동 슬롯 UI (라우터 연동). */
 public class SaveSlotsOverlayScreen extends JPanel {
 
-	private final ScreenRouter router;
+	private final transient ScreenRouter router;
 	private final SavePurpose purpose;
 	private final String userId;
 

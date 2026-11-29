@@ -58,7 +58,7 @@ public class ScreenRouter {
 	}
 
 	public void navigate(Route to) {
-		navigate(to, RouteParams.NONE);
+		navigate(to, EmptyRouteParams.INSTANCE);
 	}
 
 	public void navigate(Route to, RouteParams params) {
@@ -72,7 +72,7 @@ public class ScreenRouter {
 	public void resetTo(Route to) {
 		screenStack.clear();
 		closeOverlaySilent();
-		showScreen(to, RouteParams.NONE, true);
+		showScreen(to, EmptyRouteParams.INSTANCE, true);
 	}
 
 	public void back() {
@@ -83,7 +83,7 @@ public class ScreenRouter {
 		if (screenStack.isEmpty())
 			return;
 		Route prev = screenStack.pop();
-		showScreen(prev, RouteParams.NONE, true);
+		showScreen(prev, EmptyRouteParams.INSTANCE, true);
 	}
 
 	public Route currentScreen() {
@@ -100,7 +100,7 @@ public class ScreenRouter {
 			if (r.decision == GuardResult.Decision.DENY)
 				return;
 			if (r.decision == GuardResult.Decision.REDIRECT) {
-				navigate(r.redirect, r.params);
+				navigate(r.redirectRoute, r.params);
 				return;
 			}
 		}

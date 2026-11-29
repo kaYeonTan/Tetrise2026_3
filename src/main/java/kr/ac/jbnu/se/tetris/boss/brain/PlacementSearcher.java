@@ -12,7 +12,7 @@ import kr.ac.jbnu.se.tetris.Tetrominoes;
 public final class PlacementSearcher {
 
     public List<Grid> search(Grid board, Tetrominoes piece) {
-        if (board == null || piece == null || piece == Tetrominoes.NoShape) {
+        if (board == null || piece == null || piece == Tetrominoes.NO_SHAPE) {
             return List.of();
         }
         List<Grid> results = new ArrayList<>();

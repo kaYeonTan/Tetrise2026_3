@@ -153,7 +153,7 @@ public class GameEngine {
 		}
 
 		GameSession s = sessions.get(0);
-		if (s.curPiece.getShape() == Tetrominoes.NoShape && !isFallingFinished)
+		if (s.curPiece.getShape() == Tetrominoes.NO_SHAPE && !isFallingFinished)
 			return;
 
 		if (isFallingFinished) {
@@ -246,7 +246,7 @@ public class GameEngine {
 	}
 
 	public void replaceCurrentPiece(Tetrominoes type) {
-		if (!isStarted || type == null || type == Tetrominoes.NoShape)
+		if (!isStarted || type == null || type == Tetrominoes.NO_SHAPE)
 			return;
 		GameSession session = sessions.get(0);
 		if (!session.spawnShape(type))
@@ -313,7 +313,7 @@ public class GameEngine {
 		if (isInputBlocked())
 			return;
 		GameSession s = sessions.get(0);
-		if (s.holdLocked || s.curPiece.getShape() == Tetrominoes.NoShape)
+		if (s.holdLocked || s.curPiece.getShape() == Tetrominoes.NO_SHAPE)
 			return;
 		if (!s.tryHold() && s.lastHoldTopOut)
 			handleGameOver();

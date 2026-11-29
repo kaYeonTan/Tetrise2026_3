@@ -21,10 +21,10 @@ public final class MementoMapper {
 		m.cells = new String[GameSession.WIDTH * GameSession.HEIGHT];
 		for (int y = 0; y < GameSession.HEIGHT; y++) {
 			for (int x = 0; x < GameSession.WIDTH; x++) {
-				m.cells[y * GameSession.WIDTH + x] = s.shapeAt(x, y).name();
+				m.cells[y * GameSession.WIDTH + x] = s.shapeAt(x, y).savedName();
 			}
 		}
-		m.activeShape = s.curPiece.getShape().name();
+		m.activeShape = s.curPiece.getShape().savedName();
 		m.activeRotation = s.curPiece.getRotationState().name();
 		int blocks = s.curPiece.blockCount();
 		m.activeCoords = new int[blocks * 2];
@@ -34,7 +34,7 @@ public final class MementoMapper {
 		}
 		m.curX = s.curX;
 		m.curY = s.curY;
-		m.holdShape = s.hold.getStored().name();
+		m.holdShape = s.hold.getStored().savedName();
 		m.holdLocked = s.holdLocked;
 		if (s.randomizer != null) {
 			m.randomizer = s.randomizer.saveState();
@@ -52,7 +52,7 @@ public final class MementoMapper {
 		restoreActivePiece(s, m);
 		s.curX = m.curX;
 		s.curY = m.curY;
-		s.hold.setStored(Tetrominoes.valueOf(m.holdShape));
+		s.hold.setStored(Tetrominoes.fromSavedName(m.holdShape));
 		s.holdLocked = m.holdLocked;
 		restoreRandomizer(s, m);
 	}
@@ -61,13 +61,13 @@ public final class MementoMapper {
 		for (int y = 0; y < GameSession.HEIGHT; y++) {
 			for (int x = 0; x < GameSession.WIDTH; x++) {
 				int index = y * GameSession.WIDTH + x;
-				s.cells[index] = Tetrominoes.valueOf(m.cells[index]);
+				s.cells[index] = Tetrominoes.fromSavedName(m.cells[index]);
 			}
 		}
 	}
 
 	private static void restoreActivePiece(GameSession s, SessionMemento m) {
-		s.curPiece.setShape(Tetrominoes.valueOf(m.activeShape));
+		s.curPiece.setShape(Tetrominoes.fromSavedName(m.activeShape));
 		restoreRotation(s, m);
 		restoreActiveCoords(s, m);
 	}
@@ -210,7 +210,7 @@ public final class MementoMapper {
 			}
 			for (int x = 0; x < GameSession.WIDTH; x++) {
 				Tetrominoes shape = s.shapeAt(x, ey);
-				if (shape != Tetrominoes.NoShape) {
+				if (shape != Tetrominoes.NO_SHAPE) {
 					board24[pr][x] = GamePanel.engineBlockValue(shape);
 				}
 			}

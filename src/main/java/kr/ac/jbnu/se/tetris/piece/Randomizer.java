@@ -11,7 +11,7 @@ public interface Randomizer {
 	default Tetrominoes peekAt(int offset) {
 		if (offset == 0)
 			return peekNext();
-		return Tetrominoes.NoShape;
+		return Tetrominoes.NO_SHAPE;
 	}
 
 	long getSeed();

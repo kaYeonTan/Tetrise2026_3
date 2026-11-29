@@ -8,8 +8,8 @@ import kr.ac.jbnu.se.tetris.Tetrominoes;
 public final class OptionGenerator {
 
     private static final List<Tetrominoes> FORCED_PIECES = List.of(
-            Tetrominoes.LineShape, Tetrominoes.SquareShape, Tetrominoes.TShape,
-            Tetrominoes.SShape, Tetrominoes.ZShape, Tetrominoes.LShape, Tetrominoes.MirroredLShape);
+            Tetrominoes.LINE_SHAPE, Tetrominoes.SQUARE_SHAPE, Tetrominoes.T_SHAPE,
+            Tetrominoes.S_SHAPE, Tetrominoes.Z_SHAPE, Tetrominoes.L_SHAPE, Tetrominoes.MIRRORED_L_SHAPE);
 
     public List<Integer> garbageHoles() {
         return java.util.stream.IntStream.range(0, Grid.WIDTH).boxed().toList();

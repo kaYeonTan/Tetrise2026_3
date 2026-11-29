@@ -12,7 +12,7 @@ import kr.ac.jbnu.se.tetris.core.GameSession;
 // 홀드 칸 미리보기
 public class HoldPreviewPanel extends JPanel {
 
-	GameEngine engine;
+	transient GameEngine engine;
 	final int cell = 14;
 
 	public HoldPreviewPanel(GameEngine engine) {

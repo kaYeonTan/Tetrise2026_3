@@ -429,7 +429,7 @@ class GamePanelTest {
     private static int occupiedCells(GameSession session, int y) {
         int occupied = 0;
         for (int x = 0; x < GameSession.WIDTH; x++) {
-            if (session.shapeAt(x, y) != Tetrominoes.NoShape) {
+            if (session.shapeAt(x, y) != Tetrominoes.NO_SHAPE) {
                 occupied++;
             }
         }

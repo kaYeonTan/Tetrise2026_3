@@ -13,7 +13,7 @@ class MaxMinBrainTest {
 
     @Test
     void placementSearchEnumeratesAllLinePieceLandingsOnEmptyBoard() {
-        List<Grid> landings = new PlacementSearcher().search(Grid.empty(), Tetrominoes.LineShape);
+        List<Grid> landings = new PlacementSearcher().search(Grid.empty(), Tetrominoes.LINE_SHAPE);
 
         assertEquals(17, landings.size());
     }
@@ -48,7 +48,7 @@ class MaxMinBrainTest {
     void brainAlwaysReturnsLegalAttackCandidates() {
         MaxMinBrain brain = new MaxMinBrain();
 
-        int hole = brain.chooseGarbageHole(Grid.empty(), Tetrominoes.TShape);
+        int hole = brain.chooseGarbageHole(Grid.empty(), Tetrominoes.T_SHAPE);
         Tetrominoes forced = brain.chooseForcedPiece(Grid.empty());
 
         assertTrue(hole >= 0 && hole < Grid.WIDTH);

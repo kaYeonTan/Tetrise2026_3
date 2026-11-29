@@ -13,7 +13,7 @@ import kr.ac.jbnu.se.tetris.piece.SevenBagRandomizer;
 // 다음 블록 3개 미리보기
 public class NextPreviewPanel extends JPanel {
 
-	GameEngine engine;
+	transient GameEngine engine;
 	final int cell = 14;
 	final int showCount = SevenBagRandomizer.PREVIEW_COUNT;
 
@@ -38,7 +38,7 @@ public class NextPreviewPanel extends JPanel {
 
 		for (int slot = 0; slot < showCount; slot++) {
 			Tetrominoes next = s.randomizer.peekAt(slot);
-			if (next == Tetrominoes.NoShape)
+			if (next == Tetrominoes.NO_SHAPE)
 				continue;
 
 			Shape shape = new Shape();

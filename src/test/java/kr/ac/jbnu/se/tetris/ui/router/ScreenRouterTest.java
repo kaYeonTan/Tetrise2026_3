@@ -41,6 +41,7 @@ public class ScreenRouterTest {
 
 				@Override
 				public void onEnter(RouteParams params) {
+					// 이 테스트는 오버레이의 종료 횟수만 확인하므로 진입 처리는 필요 없다.
 				}
 
 				@Override
@@ -73,10 +74,12 @@ public class ScreenRouterTest {
 
 			@Override
 			public void onEnter(RouteParams params) {
+				// 고정 화면은 진입 시 초기화할 상태가 없다.
 			}
 
 			@Override
 			public void onExit() {
+				// 고정 화면은 종료 시 정리할 자원이 없다.
 			}
 		};
 	}

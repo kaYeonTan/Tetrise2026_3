@@ -24,8 +24,8 @@ public class HoldTest {
 	@Test
 	void spawnFromHoldUsesSpawnRotation() {
 		GameSession s = new GameSession(0);
-		s.hold.setStored(Tetrominoes.TShape);
-		assertTrue(s.spawnShape(Tetrominoes.TShape));
+		s.hold.setStored(Tetrominoes.T_SHAPE);
+		assertTrue(s.spawnShape(Tetrominoes.T_SHAPE));
 		assertEquals(RotationState.SPAWN, s.curPiece.getRotationState());
 	}
 }

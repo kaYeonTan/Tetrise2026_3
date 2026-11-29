@@ -27,7 +27,7 @@ public final class MaxMinBrain {
     }
 
     public Tetrominoes chooseForcedPiece(Grid board) {
-        Tetrominoes worstPiece = Tetrominoes.LineShape;
+        Tetrominoes worstPiece = Tetrominoes.LINE_SHAPE;
         int worstScore = Integer.MIN_VALUE;
         for (Tetrominoes piece : options.forcedPieces()) {
             int score = playerBestScore(board, piece);

@@ -25,7 +25,7 @@ public final class Grid {
         boolean[][] cells = new boolean[HEIGHT][WIDTH];
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                cells[y][x] = session.shapeAt(x, y) != Tetrominoes.NoShape;
+                cells[y][x] = session.shapeAt(x, y) != Tetrominoes.NO_SHAPE;
             }
         }
         return new Grid(cells);

@@ -1,11 +1,15 @@
 package kr.ac.jbnu.se.tetris.persistence;
 
+import com.google.gson.annotations.SerializedName;
+
 /** 협동 2인 + 공유 진행 (온라인 재접속 메타 포함). */
 public class CoopGameMemento {
 
 	public static final int VERSION = 1;
 
-	public int version = VERSION;
+	/** 저장 파일의 JSON 키는 기존 세이브 호환을 위해 "version"을 유지한다. */
+	@SerializedName("version")
+	public int schemaVersion = VERSION;
 	public String coopId;
 	public long seed;
 	public int stage;

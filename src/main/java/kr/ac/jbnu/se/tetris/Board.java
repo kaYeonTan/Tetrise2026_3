@@ -49,13 +49,13 @@ public class Board extends JPanel implements ActionListener {
 
 	JLabel statusbar;
 
-	GameEngine engine;
+	transient GameEngine engine;
 
 	NextPreviewPanel nextPreview;
 
 	HoldPreviewPanel holdPreview;
 
-	Runnable pauseOverlayHandler;
+	transient Runnable pauseOverlayHandler;
 	int gravityMultiplier = 1;
 	int activePieceGravityMultiplier = 1;
 	int nextPieceGravityMultiplier = 1;
@@ -298,7 +298,7 @@ public class Board extends JPanel implements ActionListener {
 
 		drawLockedBlocks(g, s, boardTop, gray);
 
-		if (s.curPiece.getShape() != Tetrominoes.NoShape) {
+		if (s.curPiece.getShape() != Tetrominoes.NO_SHAPE) {
 			drawCurrentPiece(g, s, boardTop, gray);
 		}
 
@@ -318,7 +318,7 @@ public class Board extends JPanel implements ActionListener {
 
 			for (int j = 0; j < BoardWidth; ++j) {
 				Tetrominoes shape = s.shapeAt(j, boardY);
-				if (shape == Tetrominoes.NoShape) {
+				if (shape == Tetrominoes.NO_SHAPE) {
 					continue;
 				}
 				int x = j * squareWidth();
@@ -393,7 +393,7 @@ public class Board extends JPanel implements ActionListener {
 
 			GameSession s = engine.getSession(0);
 
-			if (!engine.isStarted() || s.curPiece.getShape() == Tetrominoes.NoShape) {
+			if (!engine.isStarted() || s.curPiece.getShape() == Tetrominoes.NO_SHAPE) {
 
 				return;
 

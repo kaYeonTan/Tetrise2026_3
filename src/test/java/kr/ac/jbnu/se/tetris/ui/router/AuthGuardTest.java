@@ -14,7 +14,7 @@ public class AuthGuardTest {
 		AuthGuard guard = new AuthGuard(accounts);
 		GuardResult r = guard.check(Route.GAME, Route.SAVE_SLOTS, new SaveSlotParams(SavePurpose.SAVE), null);
 		assertEquals(GuardResult.Decision.REDIRECT, r.decision);
-		assertEquals(Route.LOGIN, r.redirect);
+		assertEquals(Route.LOGIN, r.redirectRoute);
 	}
 
 	@Test

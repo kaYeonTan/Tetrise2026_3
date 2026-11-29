@@ -35,7 +35,7 @@ public class GameSession {
 
 	public void clearBoard() {
 		for (int i = 0; i < cells.length; i++)
-			cells[i] = Tetrominoes.NoShape;
+			cells[i] = Tetrominoes.NO_SHAPE;
 		linesRemoved = 0;
 		score = 0;
 		hold.clear();
@@ -59,14 +59,14 @@ public class GameSession {
 
 	private boolean topRowOccupied() {
 		for (int x = 0; x < WIDTH; x++) {
-			if (shapeAt(x, HEIGHT - 1) != Tetrominoes.NoShape)
+			if (shapeAt(x, HEIGHT - 1) != Tetrominoes.NO_SHAPE)
 				return true;
 		}
 		return false;
 	}
 
 	private boolean activePieceWouldLeaveBoard() {
-		if (curPiece.getShape() == Tetrominoes.NoShape)
+		if (curPiece.getShape() == Tetrominoes.NO_SHAPE)
 			return false;
 		for (int i = 0; i < curPiece.blockCount(); i++) {
 			int y = curY - curPiece.y(i) + 1;
@@ -85,11 +85,11 @@ public class GameSession {
 
 	private void fillBottomGarbageRow(int hole) {
 		for (int x = 0; x < WIDTH; x++)
-			cells[x] = x == hole ? Tetrominoes.NoShape : Tetrominoes.SquareShape;
+			cells[x] = x == hole ? Tetrominoes.NO_SHAPE : Tetrominoes.SQUARE_SHAPE;
 	}
 
 	private void liftActivePiece() {
-		if (curPiece.getShape() != Tetrominoes.NoShape)
+		if (curPiece.getShape() != Tetrominoes.NO_SHAPE)
 			curY++;
 	}
 
@@ -116,7 +116,7 @@ public class GameSession {
 			int y = newY - piece.y(i);
 			if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT)
 				return false;
-			if (shapeAt(x, y) != Tetrominoes.NoShape)
+			if (shapeAt(x, y) != Tetrominoes.NO_SHAPE)
 				return false;
 		}
 		return true;
@@ -134,7 +134,7 @@ public class GameSession {
 
 	// 고스트(낙하 미리보기)용 착지 curY
 	public int ghostLandingY() {
-		if (curPiece.getShape() == Tetrominoes.NoShape)
+		if (curPiece.getShape() == Tetrominoes.NO_SHAPE)
 			return curY;
 		int gy = curY;
 		while (canPlace(curPiece, curX, gy - 1))
@@ -152,7 +152,7 @@ public class GameSession {
 	}
 
 	public void hideCurrentPiece() {
-		curPiece.setShape(Tetrominoes.NoShape);
+		curPiece.setShape(Tetrominoes.NO_SHAPE);
 	}
 
 	// AC-05-1 연출 전: 가득 찬 줄 개수만 (보드는 그대로)
@@ -170,7 +170,7 @@ public class GameSession {
 
 	boolean isRowFull(int row) {
 		for (int j = 0; j < WIDTH; ++j) {
-			if (shapeAt(j, row) == Tetrominoes.NoShape)
+			if (shapeAt(j, row) == Tetrominoes.NO_SHAPE)
 				return false;
 		}
 		return true;
@@ -197,7 +197,7 @@ public class GameSession {
 	private void clearCeilingRow() {
 		int top = (HEIGHT - 1) * WIDTH;
 		for (int j = 0; j < WIDTH; ++j)
-			cells[top + j] = Tetrominoes.NoShape;
+			cells[top + j] = Tetrominoes.NO_SHAPE;
 	}
 
 	// 7-Bag에서 꺼내서 스폰
@@ -212,7 +212,7 @@ public class GameSession {
 
 	public Tetrominoes peekNextBlock() {
 		if (randomizer == null)
-			return Tetrominoes.NoShape;
+			return Tetrominoes.NO_SHAPE;
 		return randomizer.peekNext();
 	}
 
@@ -234,7 +234,7 @@ public class GameSession {
 	// F-03 홀드 (C키)
 	public boolean tryHold() {
 		lastHoldTopOut = false;
-		if (holdLocked || curPiece.getShape() == Tetrominoes.NoShape)
+		if (holdLocked || curPiece.getShape() == Tetrominoes.NO_SHAPE)
 			return false;
 
 		Tetrominoes active = curPiece.getShape();
@@ -248,7 +248,7 @@ public class GameSession {
 		hold.setStored(active);
 
 		boolean ok;
-		if (backupHold == Tetrominoes.NoShape)
+		if (backupHold == Tetrominoes.NO_SHAPE)
 			ok = spawnPiece();
 		else
 			ok = spawnShape(backupHold);

@@ -9,24 +9,24 @@ public class GuardResult {
 	}
 
 	public final Decision decision;
-	public final Route redirect;
+	public final Route redirectRoute;
 	public final RouteParams params;
 
-	public GuardResult(Decision decision, Route redirect, RouteParams params) {
+	public GuardResult(Decision decision, Route redirectRoute, RouteParams params) {
 		this.decision = decision;
-		this.redirect = redirect;
+		this.redirectRoute = redirectRoute;
 		this.params = params;
 	}
 
 	public static GuardResult allow() {
-		return new GuardResult(Decision.ALLOW, null, RouteParams.NONE);
+		return new GuardResult(Decision.ALLOW, null, EmptyRouteParams.INSTANCE);
 	}
 
 	public static GuardResult deny() {
-		return new GuardResult(Decision.DENY, null, RouteParams.NONE);
+		return new GuardResult(Decision.DENY, null, EmptyRouteParams.INSTANCE);
 	}
 
 	public static GuardResult redirect(Route route, RouteParams params) {
-		return new GuardResult(Decision.REDIRECT, route, params != null ? params : RouteParams.NONE);
+		return new GuardResult(Decision.REDIRECT, route, params != null ? params : EmptyRouteParams.INSTANCE);
 	}
 }

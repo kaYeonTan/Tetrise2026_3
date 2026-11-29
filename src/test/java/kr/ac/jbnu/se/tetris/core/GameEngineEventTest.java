@@ -21,7 +21,7 @@ public class GameEngineEventTest {
 		engine.start();
 		GameSession s = engine.getSession(0);
 		for (int i = 0; i < s.cells.length; i++)
-			s.cells[i] = Tetrominoes.SquareShape;
+			s.cells[i] = Tetrominoes.SQUARE_SHAPE;
 
 		if (!s.spawnPiece())
 			engine.handleGameOver();

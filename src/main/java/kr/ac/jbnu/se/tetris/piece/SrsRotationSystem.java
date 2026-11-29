@@ -9,11 +9,11 @@ public class SrsRotationSystem {
 
 	public static boolean rotate(GameSession session, boolean clockwise) {
 		Shape piece = session.curPiece;
-		if (piece.getShape() == Tetrominoes.NoShape)
+		if (piece.getShape() == Tetrominoes.NO_SHAPE)
 			return false;
 
 		// O는 돌려도 칸 위치 그대로 (AC-01-3)
-		if (piece.getShape() == Tetrominoes.SquareShape)
+		if (piece.getShape() == Tetrominoes.SQUARE_SHAPE)
 			return true;
 
 		RotationState from = piece.getRotationState();
