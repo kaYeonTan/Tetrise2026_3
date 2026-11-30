@@ -62,7 +62,7 @@ class LocalCoopEngineTest {
     }
 
     @Test
-    void eitherPlayerClearingALineDamagesTheBossAndScores() throws InterruptedException {
+    void eitherPlayerClearingALineDamagesTheBossAndScores() {
         prepareOneLine(p, 1);
         p.performCoopAction(1, PlayerAction.HARD_DROP, false);
         finishLineClear(p);

@@ -132,7 +132,14 @@ public final class IslandArt implements StageArt {
             double t = (y - 48) / 52.0;
             int half = (int) (25 - t * 11);
             for (int x = 50 - half; x <= 50 + half; x++) {
-                int col = x > 50 + half - 6 ? dark : (x < 50 - half + 4 ? light : skin);
+                int col;
+                if (x > 50 + half - 6) {
+                    col = dark;
+                } else if (x < 50 - half + 4) {
+                    col = light;
+                } else {
+                    col = skin;
+                }
                 if (y > 88 && (x + y) % 2 == 0) {
                     col = 0x2f7fa0;
                 }

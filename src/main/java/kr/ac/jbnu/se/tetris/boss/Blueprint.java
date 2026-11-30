@@ -108,14 +108,17 @@ public final class Blueprint {
             boolean hasEmptyCell = false;
             for (int column = 0; column < COLUMNS; column++) {
                 char cell = rows[row].charAt(column);
-                if (cell == 'T') {
-                    target[row][column] = true;
-                } else if (cell == 'E') {
-                    empty[row][column] = true;
-                    hasEmptyCell = true;
-                } else if (cell != '-') {
-                    throw new IllegalArgumentException("Unknown blueprint cell: " + cell);
-                } else {}
+                switch (cell) {
+                    case 'T' -> target[row][column] = true;
+                    case 'E' -> {
+                        empty[row][column] = true;
+                        hasEmptyCell = true;
+                    }
+                    case '-' -> {
+                        // 목표도 필수 빈칸도 아닌 자유 칸이라 표시할 것이 없다.
+                    }
+                    default -> throw new IllegalArgumentException("Unknown blueprint cell: " + cell);
+                }
             }
             if (!hasEmptyCell) {
                 throw new IllegalArgumentException("Every blueprint row needs a must-be-empty cell");

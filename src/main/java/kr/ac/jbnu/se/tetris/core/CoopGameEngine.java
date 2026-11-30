@@ -138,7 +138,7 @@ public final class CoopGameEngine {
 	}
 
 	public void restartStage(int stage) {
-		long seed = baseSeed ^ ((long) stage * 997L);
+		long seed = baseSeed ^ (stage * 997L);
 		startCoop(stage, seed);
 	}
 
