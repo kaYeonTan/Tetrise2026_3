@@ -1,6 +1,4 @@
 package kr.ac.jbnu.se.tetris.art;
-import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 import kr.ac.jbnu.se.tetris.Art.Pix;
@@ -28,8 +26,8 @@ public final class GrassArt implements StageArt {
             int x = rnd.nextInt(c.width());
             int base = 142 + (int) (6 * Math.sin(x * 0.025 + 1) + 3 * Math.sin(x * 0.07));
             c.rect(x, base - 5, 1, 5, 0x4d3a26);
-            c.ellipse(x + 0.5, base - 8, 4, 4, 0x3f7a33);
-            c.ellipse(x - 0.5, base - 9, 2, 2, 0x5a9a44);
+            c.ellipse(x + 0.5, base - 8.0, 4, 4, 0x3f7a33);
+            c.ellipse(x - 0.5, base - 9.0, 2, 2, 0x5a9a44);
         }
         ridge(c, x -> 168 + (int) (7 * Math.sin(x * 0.02 + 3) + 4 * Math.sin(x * 0.06)), 0x5f9a3f, 0x74b04e);
         ridge(c, x -> 200 + (int) (5 * Math.sin(x * 0.017 + 5) + 3 * Math.sin(x * 0.08)), 0x4a8233, 0x5f9a3f);

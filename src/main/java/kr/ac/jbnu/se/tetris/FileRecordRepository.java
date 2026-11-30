@@ -31,7 +31,7 @@ public class FileRecordRepository implements RecordRepository {
 
     @Override
     public boolean add(RecordEntry entry) {
-        ArrayList<String> lines = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
         lines.add(entry.toLine());
         return store.writeLines(store.dir() + FILE_NAME, lines, true);
     }

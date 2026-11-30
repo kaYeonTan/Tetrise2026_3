@@ -3,7 +3,6 @@ package kr.ac.jbnu.se.tetris;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,7 +15,7 @@ class KeyBindingsCodecTest {
         original.set(KeySettings.P1, 3, 90);
         KeySettings decoded = KeyBindingsCodec.decode(KeyBindingsCodec.encode(original));
         assertNotNull(decoded);
-        assertTrue(original.equals(decoded));
+        assertEquals(original, decoded);
     }
 
     @Test

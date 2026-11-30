@@ -1,6 +1,6 @@
 package kr.ac.jbnu.se.tetris.repository;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import kr.ac.jbnu.se.tetris.GamePanel;
 
@@ -12,7 +12,7 @@ public interface SaveRepository {
     boolean loadGame(String path, GamePanel p);
 
     /** 저장목록 {파일경로, 날짜, 스테이지, 점수, 인원}, 최신순. */
-    ArrayList<String[]> getSaveList(String nickname);
+    List<String[]> getSaveList(String nickname);
 
     void deleteSave(String path);
 }

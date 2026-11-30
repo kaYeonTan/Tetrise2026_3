@@ -40,7 +40,7 @@ public final class BossPatternController {
         if (intervalMillis <= 0) {
             return;
         }
-        elapsedMillis += (int) Math.min(deltaMillis, intervalMillis - elapsedMillis);
+        elapsedMillis += (int) Math.min(deltaMillis, (long) intervalMillis - elapsedMillis);
         int warningStart = intervalMillis - pattern.warningMillis();
         if (!warning && elapsedMillis >= warningStart) {
             warning = true;

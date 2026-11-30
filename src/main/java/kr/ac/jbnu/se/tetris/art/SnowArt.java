@@ -17,6 +17,7 @@ public final class SnowArt implements StageArt {
         canvas.outline(0x2e3a4c);
         return canvas.toImage(3);
     }
+    @Override
     public void effect(Graphics2D g, int width, int height, long time) { snowEffect(g, width, height, time); }
     static void snowBg(Pix c, Random rnd) {
         bands(c, new int[]{0x7fa6c7, 0x8fb5d3, 0x9fc2dc, 0xb1cfe4, 0xc3dbeb, 0xd5e7f1}, 0, 150);
@@ -108,8 +109,8 @@ public final class SnowArt implements StageArt {
                 if (c.get(x, y) != fur) {
                     continue;
                 }
-                double dx = x - 52;
-                double dy = y - 66;
+                double dx = x - 52.0;
+                double dy = y - 66.0;
                 if (dx * 0.6 + dy * 0.8 > 16 || (x > 90 && y > 50) || (x > 22 && x < 26 && y > 50)) {
                     c.set(x, y, shade);
                 }
@@ -159,7 +160,7 @@ public final class SnowArt implements StageArt {
     static void snowEffect(Graphics2D g, int width, int height, long timeMs) {
         g.setColor(new Color(255, 255, 255, 210));
         for (int i = 0; i < 70; i++) {
-            long speed = 40 + (i * 37) % 50;
+            long speed = 40L + (i * 37) % 50;
             int x = (int) ((i * 173 + Math.sin((timeMs / 900.0) + i) * 12) % width);
             int y = (int) (((i * 97) + timeMs * speed / 1000) % height);
             int s = i % 3 == 0 ? 6 : 3;

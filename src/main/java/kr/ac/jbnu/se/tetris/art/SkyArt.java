@@ -1,6 +1,7 @@
 package kr.ac.jbnu.se.tetris.art;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 import kr.ac.jbnu.se.tetris.Art.Pix;
@@ -17,6 +18,7 @@ public final class SkyArt implements StageArt {
         canvas.outline(0x0a0510);
         return canvas.toImage(3);
     }
+    @Override
     public void effect(Graphics2D g, int width, int height, long time) { skyEffect(g, width, height, time); }
     static void skyBg(Pix c, Random rnd) {
         bands(c, new int[]{0x140a1f, 0x1c0d2a, 0x261135, 0x321540, 0x40194a, 0x521c50, 0x681f52, 0x7e2550}, 0, 240);
@@ -45,8 +47,8 @@ public final class SkyArt implements StageArt {
         // 구름 바다
         for (int x = 0; x < c.width(); x += 14) {
             int top = 188 + (int) (7 * Math.sin(x * 0.05) + 4 * Math.sin(x * 0.13));
-            c.ellipse(x, top + 8, 16, 10, 0x3a2250);
-            c.ellipse(x + 4, top + 5, 10, 6, 0x5a3470);
+            c.ellipse(x, top + 8.0, 16, 10, 0x3a2250);
+            c.ellipse(x + 4.0, top + 5.0, 10, 6, 0x5a3470);
         }
         c.rect(0, 206, c.width(), 34, 0x3a2250);
         for (int x = 0; x < c.width(); x += 9) {
@@ -118,10 +120,11 @@ public final class SkyArt implements StageArt {
 
     static void wing(Pix c, int sx, int dir, int membrane, int bone) {
         int[][] tips = {{sx + dir * 42, WING_ROOT_Y - 26}, {sx + dir * 46, WING_ROOT_Y + 6}, {sx + dir * 36, WING_ROOT_Y + 30}, {sx + dir * 20, WING_ROOT_Y + 40}};
+        Point root = new Point(sx, WING_ROOT_Y);
         for (int i = 0; i + 1 < tips.length; i++) {
-            fillTriangle(c, sx, WING_ROOT_Y, tips[i][0], tips[i][1], tips[i + 1][0], tips[i + 1][1], membrane);
+            fillTriangle(c, root, new Point(tips[i][0], tips[i][1]), new Point(tips[i + 1][0], tips[i + 1][1]), membrane);
         }
-        fillTriangle(c, sx, WING_ROOT_Y, sx + dir * 30, WING_ROOT_Y - 34, tips[0][0], tips[0][1], membrane);
+        fillTriangle(c, root, new Point(sx + dir * 30, WING_ROOT_Y - 34), new Point(tips[0][0], tips[0][1]), membrane);
         for (int[] t : tips) {
             c.line(sx, WING_ROOT_Y, t[0], t[1], 2, bone);
         }
@@ -129,16 +132,16 @@ public final class SkyArt implements StageArt {
         c.line(sx + dir * 30, WING_ROOT_Y - 34, tips[0][0], tips[0][1], 2, bone);
     }
 
-    static void fillTriangle(Pix c, int x0, int y0, int x1, int y1, int x2, int y2, int rgb) {
-        int minX = Math.min(x0, Math.min(x1, x2));
-        int maxX = Math.max(x0, Math.max(x1, x2));
-        int minY = Math.min(y0, Math.min(y1, y2));
-        int maxY = Math.max(y0, Math.max(y1, y2));
+    static void fillTriangle(Pix c, Point p0, Point p1, Point p2, int rgb) {
+        int minX = Math.min(p0.x, Math.min(p1.x, p2.x));
+        int maxX = Math.max(p0.x, Math.max(p1.x, p2.x));
+        int minY = Math.min(p0.y, Math.min(p1.y, p2.y));
+        int maxY = Math.max(p0.y, Math.max(p1.y, p2.y));
         for (int y = minY; y <= maxY; y++) {
             for (int x = minX; x <= maxX; x++) {
-                double d1 = (x - x1) * (y0 - y1) - (x0 - x1) * (y - y1);
-                double d2 = (x - x2) * (y1 - y2) - (x1 - x2) * (y - y2);
-                double d3 = (x - x0) * (y2 - y0) - (x2 - x0) * (y - y0);
+                long d1 = edge(x, y, p1, p0);
+                long d2 = edge(x, y, p2, p1);
+                long d3 = edge(x, y, p0, p2);
                 boolean neg = d1 < 0 || d2 < 0 || d3 < 0;
                 boolean pos = d1 > 0 || d2 > 0 || d3 > 0;
                 if (!(neg && pos)) {
@@ -146,6 +149,11 @@ public final class SkyArt implements StageArt {
                 }
             }
         }
+    }
+
+    /** (x,y)가 base→other 변의 어느 쪽에 있는지 (부호만 의미 있음). */
+    private static long edge(int x, int y, Point base, Point other) {
+        return (long) (x - base.x) * (other.y - base.y) - (long) (other.x - base.x) * (y - base.y);
     }
 
     static void skyEffect(Graphics2D g, int width, int height, long timeMs) {

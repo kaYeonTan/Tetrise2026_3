@@ -1,7 +1,6 @@
 package kr.ac.jbnu.se.tetris.repository;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 
 import kr.ac.jbnu.se.tetris.KeyBindingsCodec;
 import kr.ac.jbnu.se.tetris.KeySettings;
@@ -19,7 +18,7 @@ public class FileKeyBindingRepository implements KeyBindingRepository {
 
     @Override
     public void saveKeys() {
-        store.writeLines(store.dir() + FILE_NAME, new ArrayList<>(KeyBindingsCodec.encode(KeySettings.current())), false);
+        store.writeLines(store.dir() + FILE_NAME, KeyBindingsCodec.encode(KeySettings.current()), false);
     }
 
     @Override

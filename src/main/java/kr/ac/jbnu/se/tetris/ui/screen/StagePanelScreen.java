@@ -32,7 +32,7 @@ public class StagePanelScreen implements Screen {
 
 	@Override
 	public JComponent getRoot() {
-		return panel;
+		return getPanel();
 	}
 
 	@Override

@@ -31,7 +31,7 @@ public class FileUserRepository implements UserRepository {
 
     @Override
     public boolean add(UserRecord user) {
-        ArrayList<String> lines = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
         lines.add(user.toLine());
         return store.writeLines(store.dir() + FILE_NAME, lines, true);
     }
@@ -39,7 +39,7 @@ public class FileUserRepository implements UserRepository {
     @Override
     public boolean replacePassword(String nickname, String storedPassword) {
         String path = store.dir() + FILE_NAME;
-        ArrayList<String> rewritten = new ArrayList<>();
+        List<String> rewritten = new ArrayList<>();
         boolean found = false;
         for (String line : store.readLines(path)) {
             UserRecord user = UserRecord.fromLine(line);

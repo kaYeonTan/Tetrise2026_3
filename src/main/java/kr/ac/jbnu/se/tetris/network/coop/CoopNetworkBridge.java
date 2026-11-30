@@ -276,10 +276,10 @@ public final class CoopNetworkBridge {
 				SwingUtilities.invokeLater(() -> panel.onHostCoopSavePush(msg.saveSlot, msg.snapshotJson));
 				break;
 			case COOP_SAVE_OPEN_PUSH:
-				SwingUtilities.invokeLater(() -> panel.onHostCoopSaveSessionOpen());
+				SwingUtilities.invokeLater(panel::onHostCoopSaveSessionOpen);
 				break;
 			case COOP_SAVE_CANCEL_PUSH:
-				SwingUtilities.invokeLater(() -> panel.onHostCoopSaveSessionCancelled());
+				SwingUtilities.invokeLater(panel::onHostCoopSaveSessionCancelled);
 				break;
 			default:
 				break;

@@ -9,12 +9,11 @@ public class Shape {
 	private static final Random RANDOM = new Random();
 
 	private Tetrominoes pieceShape;
-	private int coords[][];
+	private final int[][] coords = new int[5][2];
 	private int blockCount;
 	private RotationState rotationState = RotationState.SPAWN;
 
 	public Shape() {
-		coords = new int[5][2];
 		setShape(Tetrominoes.NO_SHAPE);
 	}
 

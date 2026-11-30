@@ -59,7 +59,7 @@ public class LobbyServer implements AutoCloseable {
 		});
 		running = true;
 		pool.execute(this::acceptLoop);
-		LOG.info("[LobbyServer] listening on port " + port + " (max rooms " + LobbyConfig.MAX_ROOMS + ")");
+		LOG.info(() -> "[LobbyServer] listening on port " + port + " (max rooms " + LobbyConfig.MAX_ROOMS + ")");
 	}
 
 	private void acceptLoop() {

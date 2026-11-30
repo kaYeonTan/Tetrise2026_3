@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import kr.ac.jbnu.se.tetris.core.GameEngine;
+import kr.ac.jbnu.se.tetris.core.LineClearClock;
 import kr.ac.jbnu.se.tetris.core.GameSession;
 import kr.ac.jbnu.se.tetris.core.PlayerAction;
 import kr.ac.jbnu.se.tetris.integration.CoopEngineBridge;
@@ -170,7 +171,7 @@ class LocalCoopEngineTest {
     }
 
     @Test
-    void lineClearInProgressFinishesAfterResume() throws InterruptedException {
+    void lineClearInProgressFinishesAfterResume() {
         prepareOneLine(p, 1);
         p.performCoopAction(1, PlayerAction.HARD_DROP, false);
         CoopGameMemento memento = p.coopEngineBridge.createMemento("anim-test");
@@ -180,7 +181,7 @@ class LocalCoopEngineTest {
         finishLineClear(loaded);
 
         assertEquals(1, loaded.p2Lines);
-        assertTrue(session(loaded, 1).curPiece.getShape() != Tetrominoes.NO_SHAPE);
+        assertNotSame(Tetrominoes.NO_SHAPE, session(loaded, 1).curPiece.getShape());
     }
 
     @Test
@@ -209,8 +210,9 @@ class LocalCoopEngineTest {
         }
     }
 
-    private static void finishLineClear(GamePanel panel) throws InterruptedException {
-        Thread.sleep(GameEngine.LINE_CLEAR_ANIM_MS + 50L);
+    private static void finishLineClear(GamePanel panel) {
+        LineClearClock.expire(panel.coopEngineBridge.getEngine().engine(0));
+        LineClearClock.expire(panel.coopEngineBridge.getEngine().engine(1));
         panel.update(1);
     }
 

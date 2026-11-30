@@ -3,8 +3,9 @@ package kr.ac.jbnu.se.tetris.menu;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 import kr.ac.jbnu.se.tetris.GamePanel;
 import kr.ac.jbnu.se.tetris.RecordEntry;
@@ -52,16 +53,16 @@ public class RankingView implements MenuView {
             g.setFont(panel.baseFont.deriveFont(22f));
             panel.centerText(g, "아직 기록이 없어요. 첫 번째 용사가 되어 보세요!", 450, new Color(0xf0e2c8), new Color(0x0c090d));
         }
-        SimpleDateFormat df = new SimpleDateFormat("MM.dd");
+        DateTimeFormatter df = DateTimeFormatter.ofPattern("MM.dd").withZone(ZoneId.systemDefault());
         for (int i = 0; i < panel.rankList().size() && i < 10; i++) {
             drawRankRow(g, i, panel.rankList().get(i), df);
         }
         panel.drawButton(g, back, 2, 16.5f);
     }
 
-    private void drawRankRow(Graphics2D g, int index, RecordEntry record, SimpleDateFormat dateFormat) {
+    private void drawRankRow(Graphics2D g, int index, RecordEntry entry, DateTimeFormatter dateFormat) {
         int y = 266 + index * 40;
-        boolean isMine = record.nick().equals(panel.getLoginUser());
+        boolean isMine = entry.nick().equals(panel.getLoginUser());
         if (isMine) {
             g.setColor(new Color(0x5a3a2a));
             g.fillRect(180, y, 920, 36);
@@ -81,22 +82,22 @@ public class RankingView implements MenuView {
             g.drawString("" + (index + 1), 200, y + 24);
         }
         g.setFont(panel.baseFont.deriveFont(22f));
-        g.setColor(isMine ? new Color(0xe9c98f) : new Color(0xf0e2c8));
-        g.drawString(record.nick() + (isMine ? " (나)" : ""), 280, y + 26);
+        g.setColor(new Color(isMine ? 0xe9c98f : 0xf0e2c8));
+        g.drawString(entry.nick() + (isMine ? " (나)" : ""), 280, y + 26);
         g.setColor(new Color(0xf0e2c8));
-        g.drawString(String.format("%,d", record.score()), 550, y + 26);
+        g.drawString(String.format("%,d", entry.score()), 550, y + 26);
         g.setFont(panel.baseFont.deriveFont(16.5f));
-        if (record.clear()) {
+        if (entry.clear()) {
             g.setColor(new Color(0xe9c98f));
             g.drawString("전체 클리어", 730, y + 24);
         } else {
             g.setColor(new Color(0xd9c29a));
-            g.drawString(record.stage() + " · " + RANK_STAGE_NAMES[record.stage()], 730, y + 24);
+            g.drawString(entry.stage() + " · " + RANK_STAGE_NAMES[entry.stage()], 730, y + 24);
         }
         g.setColor(new Color(0xd9c29a));
-        g.drawString(record.players() + "인", 900, y + 24);
+        g.drawString(entry.players() + "인", 900, y + 24);
         g.setColor(new Color(0x9a8f9f));
-        g.drawString(dateFormat.format(new Date(record.timeMillis())), 1010, y + 24);
+        g.drawString(dateFormat.format(Instant.ofEpochMilli(entry.timeMillis())), 1010, y + 24);
     }
 
     @Override

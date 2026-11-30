@@ -1,5 +1,7 @@
 package kr.ac.jbnu.se.tetris;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -14,12 +16,12 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serial;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
 import javax.imageio.ImageIO;
 import javax.swing.JOptionPane;
@@ -67,6 +69,7 @@ import kr.ac.jbnu.se.tetris.network.lobby.LobbyService;
 import kr.ac.jbnu.se.tetris.network.lobby.LobbyClient;
 
 public class GamePanel extends JPanel implements ActionListener, BossPatternTarget {
+    private static final Logger LOG = Logger.getLogger(GamePanel.class.getName());
     private static final String STAGE_LABEL = "STAGE ";
     public static final String STAGE_LABEL_KO = "스테이지 ";
     private static final String COOP_SLOT_LABEL = "협동 슬롯 ";
@@ -91,7 +94,8 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     int tick = 0;
     int flameFrame = 0;
     float glow = 1f;
-    int mouseX, mouseY;
+    int mouseX;
+    int mouseY;
 
     private String loginUser = null;
 
@@ -157,7 +161,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     static final int STAGE_ADVANCE_BTN_W = 300;
     static final int STAGE_ADVANCE_BTN_H = 54;
     boolean allClear = false;
-    /** ~0.19s base + 0.5s extra at 16ms/tick (boss hit pose + flash). */
     /** Fit boss PNG into playfield (full character visible above board). */
     static final int BOSS_MAX_DRAW_WIDTH = 520;
     static final int BOSS_MAX_DRAW_HEIGHT = 560;
@@ -170,15 +173,21 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     String resultMsg = "";
 
     /** 화면에 보여 줄 점수·줄 수. 게임 중에는 엔진 값을 따라가고, 스테이지가 바뀌어도 이어진다. */
-    public int p1Score, p1Lines;
+    public int p1Score;
+    public int p1Lines;
     /** 좌·우: 첫 입력 후 이 시간(ms) 동안은 추가 이동 없음 (짧은 탭이 여러 칸으로 잡히는 것 방지) */
     static final int HORIZONTAL_DAS_DELAY_MS = 400;
     static final int HORIZONTAL_ARR_INTERVAL_MS = 90;
     static final int SOFT_DROP_REPEAT_MS = 50;
-    int p1LeftCount, p1RightCount, p1DownCount;
+    int p1LeftCount;
+    int p1RightCount;
+    int p1DownCount;
 
-    public int p2Score, p2Lines;
-    int p2LeftCount, p2RightCount, p2DownCount;
+    public int p2Score;
+    public int p2Lines;
+    int p2LeftCount;
+    int p2RightCount;
+    int p2DownCount;
 
     // 왼 오 아래 스페이스 회전 반대회전 홀드
     private static final kr.ac.jbnu.se.tetris.input.KeyBindings keySingle = kr.ac.jbnu.se.tetris.input.KeyBindings.defaultSingle();
@@ -218,7 +227,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
 
     int rankTab = 0;
     transient java.util.List<RecordEntry> rankList = new ArrayList<>();
-    ArrayList<String[]> saveList = new ArrayList<>();
+    transient List<String[]> saveList = new ArrayList<>();
 
     Random random = new Random();
     public final transient BossPatternController bossPattern = new BossPatternController(random);
@@ -288,7 +297,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             fontSmall = Font.createFont(Font.TRUETYPE_FONT, in);
             mapImg = ImageIO.read(openResource("/images/worldmap.png"));
         } catch (java.awt.FontFormatException | java.io.IOException e) {
-            System.out.println("font or image load error");
+            LOG.log(Level.WARNING, "font or image load error", e);
             baseFont = new Font("Dialog", Font.PLAIN, 12);
             fontBold = new Font("Dialog", Font.BOLD, 12);
             fontSmall = baseFont;
@@ -1362,7 +1371,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     }
 
 
-    public void focusLost(FocusEvent e) {
+    void clearPressedKeys() {
         // 창 바뀌면 키 떼진걸 못받아서 계속 눌린걸로 됨
         pressed.clear();
     }
@@ -1404,7 +1413,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         saveList = loginUser == null ? new ArrayList<>() : repos.saves().getSaveList(loginUser);
     }
 
-    public ArrayList<String[]> saveList() {
+    public List<String[]> saveList() {
         return saveList;
     }
 
@@ -1472,6 +1481,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         try {
             service.leaveRoom();
         } catch (Exception ignored) {
+            // 이미 나가는 중이라 방 나가기 실패는 무시한다
         }
     }
 
@@ -1673,7 +1683,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         msgTimer = 150;
     }
 
-    void saveCoopToSlot(int slot) throws Exception {
+    void saveCoopToSlot(int slot) throws IOException {
         String coopId = onlineCoopId != null ? onlineCoopId : java.util.UUID.randomUUID().toString();
         CoopGameMemento mem = coopEngineBridge == null ? null : coopEngineBridge.createMemento(coopId);
         if (mem == null) {
@@ -1754,6 +1764,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
                 drawCoopSlots(g);
             }
             default -> {
+                // 나머지 화면은 각 View가 그린다
             }
         }
     }
@@ -1807,10 +1818,10 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         g.drawString(hint, 640 - g.getFontMetrics().stringWidth(hint) / 2, 188);
         for (int i = 0; i < 3; i++) {
             SaveSlotMeta meta = i < coopSlotList.size() ? coopSlotList.get(i) : new SaveSlotMeta(i + 1, false, "비어 있음", 0);
-            drawButton(g, "슬롯 " + meta.slot + " — " + meta.summary, 340, 220 + i * 92, 600, 72, i, 17f);
+            drawButton(g, new PixelButton("슬롯 " + meta.slot + " — " + meta.summary, new Rectangle(340, 220 + i * 92, 600, 72)), i, 17f);
         }
         if (coopSlotMode != 3) {
-            drawButton(g, "닫기", 490, 560, 300, 48, 3, 20f);
+            drawButton(g, new PixelButton("닫기", new Rectangle(490, 560, 300, 48)), 3, 20f);
         }
     }
 
@@ -1820,7 +1831,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         for (int i = 0; i < 2; i++) {
             int cx = pos[i][0] + 10;
             int cy = pos[i][1] + 16;
-            g.setPaint(new RadialGradientPaint(cx, cy, 150f, new float[]{0f, 0.45f, 1f},
+            g.setPaint(new RadialGradientPaint((float) cx, (float) cy, 150f, new float[]{0f, 0.45f, 1f},
                     new Color[]{new Color(255, 150, 60, (int) (46 * glow)), new Color(255, 150, 60, (int) (16 * glow)), new Color(255, 150, 60, 0)}));
             g.fillOval(cx - 150, cy - 150, 300, 300);
             g.drawImage(Art.flame(flameFrame), pos[i][0], pos[i][1], null);
@@ -1829,10 +1840,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             g.setColor(new Color(10, 7, 12, 110));
             g.fillRect(0, 0, 1280, 720);
         }
-    }
-
-    void drawButton(Graphics2D g, String text, int x, int y, int w, int h, int type, float size) {
-        new PixelButton(text, new Rectangle(x, y, w, h)).draw(g, baseFont, isMouseInside(x, y, w, h), type, size);
     }
 
     public void drawButton(Graphics2D g, PixelButton button, int type, float size) {
@@ -1946,7 +1953,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             return;
         }
         int size = 18;
-        int ox = type == 0 ? 0 : (type == 1 ? 0 : 9);
+        int ox = type <= 1 ? 0 : 9;
         int oy = type == 0 ? -9 : 0;
         for (int i = 0; i < blockCount(type); i++) {
             drawCell(g, x + ox + PREVIEW_SHAPES[type][i * 2] * size, y + oy + PREVIEW_SHAPES[type][i * 2 + 1] * size,
@@ -2171,8 +2178,12 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     private void drawGameBackdrop(Graphics2D g, kr.ac.jbnu.se.tetris.render.GameView view) {
         BufferedImage bg = Art.background(stage);
         g.drawImage(bg, 0, 0, 1280, 720, null);
-        Art.MonsterPose bossPose = stageClear ? Art.MonsterPose.DEATH
-                : (hitFlash.get() > 0 ? Art.MonsterPose.HIT : Art.MonsterPose.IDLE);
+        Art.MonsterPose bossPose = Art.MonsterPose.IDLE;
+        if (stageClear) {
+            bossPose = Art.MonsterPose.DEATH;
+        } else if (hitFlash.get() > 0) {
+            bossPose = Art.MonsterPose.HIT;
+        }
         BufferedImage m = Art.monster(stage, bossPose);
         int[] drawSize = bossDrawSize(m);
         int drawW = drawSize[0];
@@ -2356,7 +2367,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         int violations = customVictory ? bossPattern.violationCount() : 0;
         int filled = (int) (482.0 * Math.max(0.0, Math.min(1.0, progress)));
         boolean blueprintOk = customVictory && violations == 0;
-        g.setColor(blueprintOk ? new Color(0x4fa65a) : new Color(0xc9432f));
+        g.setColor(new Color(blueprintOk ? 0x4fa65a : 0xc9432f));
         g.fillRect(barX + 19, 53, filled, 18);
         g.setColor(new Color(255, 255, 255, 60));
         g.fillRect(barX + 19, 53, filled, 4);
@@ -2366,8 +2377,9 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         }
         g.setFont(baseFont.deriveFont(13.5f));
         g.setColor(new Color(0xf0e2c8));
+        String misplaced = violations > 0 ? "  MISPLACED " + violations : "";
         String hpText = customVictory
-                ? "BLUEPRINT " + Math.round(progress * 100) + "%" + (violations > 0 ? "  MISPLACED " + violations : "")
+                ? "BLUEPRINT " + Math.round(progress * 100) + "%" + misplaced
                 : bossHp + " / " + bossMax;
         g.drawString(hpText, barX + 260 - g.getFontMetrics().stringWidth(hpText) / 2, 67);
     }
@@ -2470,7 +2482,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         int firstRowY = panelY + headerHeight;
         for (int i = 0; i < actions.length; i++) {
             int rowY = firstRowY + i * rowHeight;
-            g.setColor(i % 2 == 0 ? new Color(255, 255, 255, 12) : new Color(255, 255, 255, 4));
+            g.setColor(new Color(255, 255, 255, i % 2 == 0 ? 12 : 4));
             g.fillRect(panelX + 7, rowY, panelWidth - 14, rowHeight);
             g.setFont(fontSmall.deriveFont(12.5f));
             g.setColor(new Color(0xeee4f0));
@@ -2539,8 +2551,8 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
             g.setFont(baseFont.deriveFont(17f));
             centerPlainText(g, "상대방 확인을 기다리는 중…", 640, 455, new Color(0x1a1216));
         } else {
-            drawButton(g, "다음 스테이지 진행", STAGE_ADVANCE_BTN_X, STAGE_ADVANCE_BTN_Y, STAGE_ADVANCE_BTN_W,
-                    STAGE_ADVANCE_BTN_H, 1, 20f);
+            drawButton(g, new PixelButton("다음 스테이지 진행", new Rectangle(STAGE_ADVANCE_BTN_X, STAGE_ADVANCE_BTN_Y,
+                    STAGE_ADVANCE_BTN_W, STAGE_ADVANCE_BTN_H)), 1, 20f);
         }
         g.setFont(fontSmall.deriveFont(13f));
         centerPlainText(g, "두 플레이어 모두 동의하면 시작됩니다.", 640, 545, new Color(0x1a1216));
@@ -2613,7 +2625,7 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
         bossTimer = mem.bossTimer;
         if (mem.randomKeyEnd > mem.gameTime) {
             int[] mapping = onlineKeyMapping(mem, localPlayerIndex);
-            if (mapping != null) {
+            if (mapping.length > 0) {
                 temporaryPrimaryKeyMapping = mapping;
                 temporarySecondaryKeyMapping = isOnlineCoop || mem.randomKeyMappingForPlayer1 == null
                         ? null : mem.randomKeyMappingForPlayer1.clone();
@@ -2895,6 +2907,6 @@ public class GamePanel extends JPanel implements ActionListener, BossPatternTarg
     /** 창 전환 시 눌린 키 초기화만 전달 */
     private class FocusHandler extends FocusAdapter {
         @Override
-        public void focusLost(FocusEvent e) { GamePanel.this.focusLost(e); }
+        public void focusLost(FocusEvent e) { clearPressedKeys(); }
     }
 }

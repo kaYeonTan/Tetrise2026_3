@@ -2,6 +2,7 @@ package kr.ac.jbnu.se.tetris;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import kr.ac.jbnu.se.tetris.core.GameEngine;
+import kr.ac.jbnu.se.tetris.core.LineClearClock;
 import kr.ac.jbnu.se.tetris.core.GameSession;
 import kr.ac.jbnu.se.tetris.repository.Repositories;
 import org.junit.jupiter.api.AfterEach;
@@ -83,7 +85,7 @@ class SinglePlayerSaveLoadTest {
     @Test
     void heldPieceSurvivesSaveAndLoad() throws ReflectiveOperationException {
         Tetrominoes saved = session(original).hold.getStored();
-        assertTrue(saved != Tetrominoes.NO_SHAPE, "전제: 저장 전 홀드 칸에 블록이 있어야 한다");
+        assertNotSame(Tetrominoes.NO_SHAPE, saved, "전제: 저장 전 홀드 칸에 블록이 있어야 한다");
 
         GamePanel loaded = saveAndLoad();
 
@@ -116,7 +118,9 @@ class SinglePlayerSaveLoadTest {
     void activePiecePositionRotationAndHoldLockSurviveSaveAndLoad() throws ReflectiveOperationException {
         GameEngine engine = stopTimerAndGetEngine(original);
         engine.hold();
-        assertTrue(engine.rotateRight() | engine.moveLeft(), "전제: 블록이 움직여야 한다");
+        boolean rotated = engine.rotateRight();
+        boolean moved = engine.moveLeft();
+        assertTrue(rotated || moved, "전제: 블록이 움직여야 한다");
         GameSession saved = session(original);
 
         GameSession loaded = session(saveAndLoad());
@@ -145,13 +149,14 @@ class SinglePlayerSaveLoadTest {
         int bossHpBeforeClear = original.bossHp;
 
         GamePanel loaded = saveAndLoad();
-        Thread.sleep(GameEngine.LINE_CLEAR_ANIM_MS + 50L);
-        stopTimerAndGetEngine(loaded).tick();
+        GameEngine loadedEngine = stopTimerAndGetEngine(loaded);
+        LineClearClock.expire(loadedEngine);
+        loadedEngine.tick();
 
         GameSession after = session(loaded);
         assertEquals(1, after.linesRemoved);
         assertTrue(after.score > before.score, "줄 삭제 점수가 더해져야 한다");
-        assertTrue(after.curPiece.getShape() != Tetrominoes.NO_SHAPE, "다음 블록이 나와야 한다");
+        assertNotSame(Tetrominoes.NO_SHAPE, after.curPiece.getShape(), "다음 블록이 나와야 한다");
         assertEquals(3, Arrays.stream(after.cells, 0, GameSession.WIDTH * 4)
                 .filter(cell -> cell == Tetrominoes.LINE_SHAPE).count());
         assertEquals(bossHpBeforeClear - 10, loaded.bossHp);

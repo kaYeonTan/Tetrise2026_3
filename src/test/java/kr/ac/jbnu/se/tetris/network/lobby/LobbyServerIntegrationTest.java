@@ -1,7 +1,6 @@
 package kr.ac.jbnu.se.tetris.network.lobby;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,7 +21,6 @@ class LobbyServerIntegrationTest {
 		port = 18765;
 		server = new LobbyServer();
 		server.start(port);
-		Thread.sleep(80);
 	}
 
 	@AfterEach

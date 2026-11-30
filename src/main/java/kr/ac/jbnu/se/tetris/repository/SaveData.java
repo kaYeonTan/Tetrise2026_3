@@ -39,27 +39,22 @@ public final class SaveData {
         }
     }
 
-    private final String user;
-    private final String date;
-    private final int players;
-    private final int stage;
-    private final int bossHp;
-    private final int bossTimer;
-    private final int blueprint;
-    private final long gameTime;
+    /** 누가, 언제, 몇 명이 저장했는지. */
+    private record Meta(String user, String date, int players) {
+    }
+
+    /** 스테이지와 보스 진행 상태. */
+    private record StageState(int stage, int bossHp, int bossTimer, int blueprint, long gameTime) {
+    }
+
+    private final Meta meta;
+    private final StageState state;
     private final PlayerData p1;
     private final PlayerData p2;
 
-    private SaveData(String user, String date, int players, int stage, int bossHp, int bossTimer, int blueprint,
-                     long gameTime, PlayerData p1, PlayerData p2) {
-        this.user = user;
-        this.date = date;
-        this.players = players;
-        this.stage = stage;
-        this.bossHp = bossHp;
-        this.bossTimer = bossTimer;
-        this.blueprint = blueprint;
-        this.gameTime = gameTime;
+    private SaveData(Meta meta, StageState state, PlayerData p1, PlayerData p2) {
+        this.meta = meta;
+        this.state = state;
         this.p1 = p1;
         this.p2 = p2;
     }
@@ -68,8 +63,9 @@ public final class SaveData {
     public static SaveData fromPanel(GamePanel p) {
         PlayerData one = new PlayerData(p.p1Score, p.p1Lines, p.snapshotSession(0));
         PlayerData two = p.isTwoPlayer ? new PlayerData(p.p2Score, p.p2Lines, p.snapshotSession(1)) : null;
-        return new SaveData(String.valueOf(p.getLoginUser()), String.valueOf(System.currentTimeMillis()),
-                p.isTwoPlayer ? 2 : 1, p.stage, p.bossHp, p.bossTimer, p.bossPattern.blueprintIndex(), p.gameTime,
+        return new SaveData(
+                new Meta(String.valueOf(p.getLoginUser()), String.valueOf(System.currentTimeMillis()), p.isTwoPlayer ? 2 : 1),
+                new StageState(p.stage, p.bossHp, p.bossTimer, p.bossPattern.blueprintIndex(), p.gameTime),
                 one, two);
     }
 
@@ -89,10 +85,10 @@ public final class SaveData {
         int stage = intOf(map, "stage", 1);
         PlayerData one = playerOf(map, "p1", 0, stage);
         PlayerData two = players == 2 ? playerOf(map, "p2", 1, stage) : null;
-        return new SaveData(map.getOrDefault("user", ""), map.getOrDefault("date", "0"),
-                players, stage, intOf(map, "bossHp", 0),
-                intOf(map, "bossTimer", 0), intOf(map, "blueprint", -1),
-                map.containsKey("gameTime") ? Long.parseLong(map.get("gameTime")) : 0L,
+        return new SaveData(
+                new Meta(map.getOrDefault("user", ""), map.getOrDefault("date", "0"), players),
+                new StageState(stage, intOf(map, "bossHp", 0), intOf(map, "bossTimer", 0), intOf(map, "blueprint", -1),
+                        map.containsKey("gameTime") ? Long.parseLong(map.get("gameTime")) : 0L),
                 one, two);
     }
 
@@ -115,18 +111,18 @@ public final class SaveData {
                 map.getOrDefault("stage", "1"), map.getOrDefault("players", "1"), score);
     }
 
-    public ArrayList<String> toLines() {
-        ArrayList<String> lines = new ArrayList<>();
-        lines.add("user=" + user);
-        lines.add("date=" + date);
-        lines.add("players=" + players);
-        lines.add("stage=" + stage);
-        lines.add("bossHp=" + bossHp);
-        lines.add("bossTimer=" + bossTimer);
-        lines.add("blueprint=" + blueprint);
-        lines.add("gameTime=" + gameTime);
+    public List<String> toLines() {
+        List<String> lines = new ArrayList<>();
+        lines.add("user=" + meta.user());
+        lines.add("date=" + meta.date());
+        lines.add("players=" + meta.players());
+        lines.add("stage=" + state.stage());
+        lines.add("bossHp=" + state.bossHp());
+        lines.add("bossTimer=" + state.bossTimer());
+        lines.add("blueprint=" + state.blueprint());
+        lines.add("gameTime=" + state.gameTime());
         addPlayerLines(lines, "p1", p1);
-        if (players == 2) {
+        if (meta.players() == 2) {
             addPlayerLines(lines, "p2", p2);
         }
         return lines;
@@ -134,14 +130,14 @@ public final class SaveData {
 
     /** 저장된 상태를 게임에 되돌린다. */
     public void applyTo(GamePanel p) {
-        p.newGame(players == 2);
-        p.stage = stage;
-        p.gameTime = gameTime;
-        p.startStage(blueprint);
-        p.bossHp = bossHp;
-        p.restoreBossPatternTimer(bossTimer);
+        p.newGame(meta.players() == 2);
+        p.stage = state.stage();
+        p.gameTime = state.gameTime();
+        p.startStage(state.blueprint());
+        p.bossHp = state.bossHp();
+        p.restoreBossPatternTimer(state.bossTimer());
         restorePlayer(p, 0, p1);
-        if (players == 2) {
+        if (meta.players() == 2) {
             restorePlayer(p, 1, p2);
         }
     }

@@ -1,8 +1,11 @@
 package kr.ac.jbnu.se.tetris.audio;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -19,6 +22,7 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 
 /** MP3 음원을 PCM으로 디코딩해 BGM과 효과음을 재생한다. */
 public final class SoundManager implements AutoCloseable {
+    private static final Logger LOG = Logger.getLogger(SoundManager.class.getName());
 
     static {
         ensureMp3Support();
@@ -218,7 +222,7 @@ public final class SoundManager implements AutoCloseable {
     private <T extends Enum<T>> void load(String path, T type, Map<T, AudioData> target) {
         URL resource = SoundManager.class.getResource(path);
         if (resource == null) {
-            System.err.println("Sound file not found: " + path);
+            LOG.warning(() -> "Sound file not found: " + path);
             return;
         }
         try (AudioInputStream source = AudioSystem.getAudioInputStream(resource)) {
@@ -253,7 +257,7 @@ public final class SoundManager implements AutoCloseable {
     }
 
     private void logFailure(String path, Exception e) {
-        System.err.println("Sound load/play failed: " + path + " (" + e.getMessage() + ")");
+        LOG.log(Level.WARNING, e, () -> "Sound load/play failed: " + path);
     }
 
     @Override
@@ -281,5 +285,19 @@ public final class SoundManager implements AutoCloseable {
     }
 
     private record AudioData(AudioFormat format, byte[] bytes) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof AudioData other && format.equals(other.format) && Arrays.equals(bytes, other.bytes);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * format.hashCode() + Arrays.hashCode(bytes);
+        }
+
+        @Override
+        public String toString() {
+            return "AudioData[format=" + format + ", bytes=" + bytes.length + "]";
+        }
     }
 }

@@ -17,6 +17,7 @@ public final class IslandArt implements StageArt {
         canvas.outline(0x0b2230);
         return canvas.toImage(3);
     }
+    @Override
     public void effect(Graphics2D g, int width, int height, long time) { islandEffect(g, width, height, time); }
     static void islandBg(Pix c, Random rnd) {
         bands(c, new int[]{0x141c28, 0x1b2735, 0x22324a, 0x2b3f5c, 0x35506e, 0x41627f}, 0, 132);
@@ -24,7 +25,7 @@ public final class IslandArt implements StageArt {
         for (int i = 0; i < 9; i++) {
             int cx = rnd.nextInt(c.width());
             int cy = 8 + rnd.nextInt(40);
-            c.ellipse(cx, cy, 30 + rnd.nextInt(30), 7 + rnd.nextInt(5), i % 2 == 0 ? 0x0f1620 : 0x18222f);
+            c.ellipse(cx, cy, 30.0 + rnd.nextInt(30), 7.0 + rnd.nextInt(5), i % 2 == 0 ? 0x0f1620 : 0x18222f);
         }
         // 번개
         int[][] bolt = {{96, 0}, {88, 30}, {98, 34}, {80, 70}, {92, 72}, {72, 118}};

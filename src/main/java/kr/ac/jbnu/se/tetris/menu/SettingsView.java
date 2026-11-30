@@ -70,7 +70,7 @@ public class SettingsView implements MenuView {
         g.setColor(new Color(0x5a4a3a));
         g.drawString("키 설정은 이 컴퓨터에 저장되고 모든 사용자에게 적용돼요.", 250, 540);
         g.setFont(panel.baseFont.deriveFont(16.5f));
-        g.setColor(setMsgError ? new Color(0xa8352a) : new Color(0x3a5a2a));
+        g.setColor(new Color(setMsgError ? 0xa8352a : 0x3a5a2a));
         g.drawString(setMsg, 250, 568);
         panel.drawButton(g, reset, 0, 16.5f);
         panel.drawButton(g, save, 1, 16.5f);

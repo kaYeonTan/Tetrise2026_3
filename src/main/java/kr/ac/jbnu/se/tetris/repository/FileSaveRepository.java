@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -33,7 +34,7 @@ public class FileSaveRepository implements SaveRepository {
 
     @Override
     public boolean loadGame(String path, GamePanel p) {
-        ArrayList<String> lines = store.readLines(path);
+        List<String> lines = store.readLines(path);
         if (lines.size() < 10) {
             return false;
         }
@@ -49,7 +50,7 @@ public class FileSaveRepository implements SaveRepository {
     }
 
     @Override
-    public ArrayList<String[]> getSaveList(String nickname) {
+    public List<String[]> getSaveList(String nickname) {
         ArrayList<String[]> saves = new ArrayList<>();
         File[] files = new File(store.dir() + "save/").listFiles();
         if (files == null) {
@@ -73,7 +74,7 @@ public class FileSaveRepository implements SaveRepository {
         try {
             Files.deleteIfExists(Paths.get(path));
         } catch (IOException e) {
-            LOG.log(Level.WARNING, "저장 파일 삭제 실패: " + path, e);
+            LOG.log(Level.WARNING, e, () -> "저장 파일 삭제 실패: " + path);
         }
     }
 }

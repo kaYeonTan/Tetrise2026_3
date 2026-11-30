@@ -3,8 +3,9 @@ package kr.ac.jbnu.se.tetris.menu;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 import kr.ac.jbnu.se.tetris.Art;
 import kr.ac.jbnu.se.tetris.GamePanel;
@@ -55,7 +56,7 @@ public class SavesView implements MenuView {
                 panel.drawButton(g, goLogin, 0, 16.5f);
             }
         } else {
-            SimpleDateFormat df = new SimpleDateFormat("yyyy.MM.dd HH:mm");
+            DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm").withZone(ZoneId.systemDefault());
             for (int i = 0; i < panel.saveList().size() && i < 5; i++) {
                 drawSaveRow(g, i, panel.saveList().get(i), df);
             }
@@ -64,7 +65,7 @@ public class SavesView implements MenuView {
         panel.drawButton(g, back, 2, 16.5f);
     }
 
-    private void drawSaveRow(Graphics2D g, int index, String[] save, SimpleDateFormat dateFormat) {
+    private void drawSaveRow(Graphics2D g, int index, String[] save, DateTimeFormatter dateFormat) {
         int y = 146 + index * 88;
         int saveStage = Integer.parseInt(save[2]);
         g.setColor(new Color(0x1a1216));
@@ -82,7 +83,7 @@ public class SavesView implements MenuView {
         g.setColor(new Color(0x4a3a2a));
         g.drawString((save[4].equals("2") ? "단일 PC 2인" : "1인 플레이")
                 + "  ·  점수 " + String.format("%,d", Integer.parseInt(save[3])), 390, y + 54);
-        g.drawString("마지막 플레이  " + dateFormat.format(new Date(Long.parseLong(save[1]))), 390, y + 74);
+        g.drawString("마지막 플레이  " + dateFormat.format(Instant.ofEpochMilli(Long.parseLong(save[1]))), 390, y + 74);
         panel.drawButton(g, resume[index], 1, 16.5f);
         panel.drawButton(g, delete[index], 0, 16.5f);
     }

@@ -36,10 +36,11 @@ public class CoopGameMemento {
 	/** Action-to-key-slot permutations. These are independent of each client's key codes. */
 	public int[] randomKeyMappingForPlayer0;
 	public int[] randomKeyMappingForPlayer1;
-	/** Legacy fields containing shuffled raw key codes from older saves. */
-	@Deprecated
+	/** @deprecated 예전 저장 파일의 섞인 키 코드. 새 저장은 {@link #randomKeyMappingForPlayer0} 사용. */
+	@Deprecated(since = "0.1.0")
 	public int[] randomKeyForPlayer0;
-	@Deprecated
+	/** @deprecated 예전 저장 파일의 섞인 키 코드. 새 저장은 {@link #randomKeyMappingForPlayer1} 사용. */
+	@Deprecated(since = "0.1.0")
 	public int[] randomKeyForPlayer1;
 	/** 스테이지 2: 방장이 올린 쓰레기 줄. 참가자는 seq가 늘면 자기 보드에만 적용 */
 	public int garbageSeq;

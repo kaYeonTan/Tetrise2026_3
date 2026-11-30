@@ -6,6 +6,7 @@ import kr.ac.jbnu.se.tetris.Tetrominoes;
 
 import java.util.ArrayList;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,7 +31,7 @@ public class PentominoPolicyTest {
 		bag.setStage(3);
 		int before = bag.queue.size();
 		bag.appendOneBag();
-		assertTrue(bag.queue.size() == before + 8);
+		assertEquals(before + 8, bag.queue.size());
 		assertTrue(bag.queueContainsPentomino());
 		ArrayList<Tetrominoes> slice = new ArrayList<>();
 		for (int i = before; i < bag.queue.size(); i++)

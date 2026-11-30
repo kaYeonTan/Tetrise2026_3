@@ -19,6 +19,7 @@ import kr.ac.jbnu.se.tetris.core.GameSession;
 import kr.ac.jbnu.se.tetris.piece.RotationState;
 import kr.ac.jbnu.se.tetris.core.PlayerAction;
 import kr.ac.jbnu.se.tetris.core.GameEngine;
+import kr.ac.jbnu.se.tetris.core.LineClearClock;
 import kr.ac.jbnu.se.tetris.input.KeyAction;
 import kr.ac.jbnu.se.tetris.integration.CoopEngineBridge;
 import kr.ac.jbnu.se.tetris.persistence.CoopGameMemento;
@@ -133,7 +134,7 @@ class GamePanelTest {
             }
         }
         engine.hardDrop();
-        Thread.sleep(GameEngine.LINE_CLEAR_ANIM_MS + 50L);
+        LineClearClock.expire(engine);
         engine.tick();
         p.update(1);
 

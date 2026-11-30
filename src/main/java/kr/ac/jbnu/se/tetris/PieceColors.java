@@ -3,7 +3,10 @@ package kr.ac.jbnu.se.tetris;
 import java.awt.Color;
 
 // 블록 색 (펜토미노 포함)
-public class PieceColors {
+public final class PieceColors {
+
+	private PieceColors() {
+	}
 
 	static final Color[] COLORS = {
 			new Color(0, 0, 0),

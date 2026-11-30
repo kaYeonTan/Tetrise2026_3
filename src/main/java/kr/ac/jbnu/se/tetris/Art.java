@@ -1,7 +1,7 @@
 package kr.ac.jbnu.se.tetris;
 
+import java.util.logging.Logger;
 import java.awt.AlphaComposite;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -12,6 +12,7 @@ import java.util.Random;
 import javax.imageio.ImageIO;
 
 public class Art {
+    private static final Logger LOG = Logger.getLogger(Art.class.getName());
 
     // 도트 그림 데이터(o: 겉불꽃, m: 중간 불꽃, c: 속불꽃, .: 투명)라 맞춤법 검사 제외
     @SuppressWarnings("SpellCheckingInspection")
@@ -101,7 +102,7 @@ public class Art {
             return flipHorizontal(solidifySpriteAlpha(image));
         }
         if (pose == MonsterPose.DEATH) {
-            System.err.println("Art: could not load boss death sprite for stage " + stage);
+            LOG.warning(() -> "Art: could not load boss death sprite for stage " + stage);
         }
         return null;
     }
@@ -230,54 +231,53 @@ public class Art {
         return castleCache;
     }
 
+    private static final int[] CASTLE_STONES = {0x27222d, 0x2d2733, 0x322c39, 0x2a2530, 0x302a36};
+    private static final int[] CASTLE_FLOORS = {0x1f1b24, 0x241f29, 0x1c1820};
+    private static final int CASTLE_BRICK_W = 22;
+    private static final int CASTLE_BRICK_H = 11;
+    private static final int CASTLE_FLOOR_Y = 214;
+
     static Pix paintCastle() {
         Pix c = new Pix(427, 240);
         Random rnd = new Random(3);
-        int[] stones = {0x27222d, 0x2d2733, 0x322c39, 0x2a2530, 0x302a36};
-        int[] floors = {0x1f1b24, 0x241f29, 0x1c1820};
-        int brickW = 22;
-        int brickH = 11;
-        int floorY = 214;
         java.util.Map<Long, Integer> shade = new java.util.HashMap<>();
 
-        drawCastleMasonry(c, rnd, stones, floors, brickW, brickH, floorY, shade);
+        drawCastleMasonry(c, rnd, shade);
         for (int[] t : TORCHES) {
             drawSconce(c, t[0], t[1]);
         }
         return c;
     }
 
-    private static void drawCastleMasonry(Pix c, Random rnd, int[] stones, int[] floors,
-                                          int brickW, int brickH, int floorY,
-                                          java.util.Map<Long, Integer> shade) {
+    private static void drawCastleMasonry(Pix c, Random rnd, java.util.Map<Long, Integer> shade) {
         for (int y = 0; y < 240; y++) {
             for (int x = 0; x < 427; x++) {
-                int col = y >= floorY
-                        ? castleFloorColor(x, y, floorY, floors, shade, rnd)
-                        : castleWallColor(x, y, brickW, brickH, stones, shade, rnd);
+                int col = y >= CASTLE_FLOOR_Y
+                        ? castleFloorColor(x, y, shade, rnd)
+                        : castleWallColor(x, y, shade, rnd);
                 c.set(x, y, light(col, x, y));
             }
         }
     }
 
-    private static int castleFloorColor(int x, int y, int floorY, int[] floors,
-                                        java.util.Map<Long, Integer> shade, Random rnd) {
-        int fy = y - floorY;
+    private static int castleFloorColor(int x, int y, java.util.Map<Long, Integer> shade, Random rnd) {
+        int fy = y - CASTLE_FLOOR_Y;
         int row = fy / 9;
         int off = (row % 2) * 16;
         long key = (1L << 40) | ((long) row << 20) | ((x + off) / 32);
-        int col = shade.computeIfAbsent(key, k -> floors[rnd.nextInt(floors.length)]);
+        int col = shade.computeIfAbsent(key, k -> CASTLE_FLOORS[rnd.nextInt(CASTLE_FLOORS.length)]);
         if (fy % 9 == 0 || (x + off) % 32 == 0) col = 0x0e0c11;
-        if (y == floorY) col = 0x4a4252;
+        if (y == CASTLE_FLOOR_Y) col = 0x4a4252;
         return col;
     }
 
-    private static int castleWallColor(int x, int y, int brickW, int brickH, int[] stones,
-                                       java.util.Map<Long, Integer> shade, Random rnd) {
+    private static int castleWallColor(int x, int y, java.util.Map<Long, Integer> shade, Random rnd) {
+        int brickW = CASTLE_BRICK_W;
+        int brickH = CASTLE_BRICK_H;
         int row = y / brickH;
         int off = (row % 2) * (brickW / 2);
         long key = ((long) row << 20) | ((x + off) / brickW);
-        int col = shade.computeIfAbsent(key, k -> stones[rnd.nextInt(stones.length)]);
+        int col = shade.computeIfAbsent(key, k -> CASTLE_STONES[rnd.nextInt(CASTLE_STONES.length)]);
         int ly = y % brickH;
         int lx = (x + off) % brickW;
         if (ly == 0 || lx == 0) col = 0x131017;
@@ -289,7 +289,7 @@ public class Art {
     static int light(int col, int x, int y) {
         double l = 0;
         for (int[] t : TORCHES) {
-            double d = Math.hypot(x - t[0], (y - t[1]) * 1.15);
+            double d = Math.hypot((double) x - t[0], (y - t[1]) * 1.15);
             l = Math.max(l, 1 - d / 105);
         }
         double q = 0;
@@ -356,10 +356,10 @@ public class Art {
     }
 
     public static void cloud(Pix c, int cx, int cy, int size) {
-        c.ellipse(cx, cy + 2, size * 1.6, size * 0.6, CLOUD_SHADE);
+        c.ellipse(cx, cy + 2.0, size * 1.6, size * 0.6, CLOUD_SHADE);
         c.ellipse(cx - size * 0.6, cy, size * 0.7, size * 0.55, CLOUD_LIGHT);
         c.ellipse(cx + size * 0.2, cy - size * 0.3, size * 0.8, size * 0.7, CLOUD_LIGHT);
-        c.ellipse(cx + size * 0.9, cy + 1, size * 0.6, size * 0.45, CLOUD_LIGHT);
+        c.ellipse(cx + size * 0.9, cy + 1.0, size * 0.6, size * 0.45, CLOUD_LIGHT);
         c.rect(cx - size, cy + (int) (size * 0.45), size * 2, 1,  CLOUD_SHADE);
     }
 

@@ -72,10 +72,10 @@ public final class RandomKeyMappingGenerator {
         return mapped;
     }
 
-    /** Converts a legacy shuffled key-code array into an index permutation. */
+    /** Converts a legacy shuffled key-code array into an index permutation (empty if it cannot be converted). */
     public static int[] toPermutation(int[] originalKeys, int[] shuffledKeys) {
         if (originalKeys == null || shuffledKeys == null || originalKeys.length != shuffledKeys.length) {
-            return null;
+            return new int[0];
         }
         int[] permutation = new int[originalKeys.length];
         boolean[] used = new boolean[originalKeys.length];
@@ -88,7 +88,7 @@ public final class RandomKeyMappingGenerator {
                 }
             }
             if (keySlot < 0) {
-                return null;
+                return new int[0];
             }
             used[keySlot] = true;
             permutation[action] = keySlot;

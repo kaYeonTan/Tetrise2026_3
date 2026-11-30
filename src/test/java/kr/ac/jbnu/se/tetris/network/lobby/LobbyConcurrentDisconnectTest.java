@@ -1,9 +1,11 @@
 package kr.ac.jbnu.se.tetris.network.lobby;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -32,7 +34,6 @@ class LobbyConcurrentDisconnectTest {
 		Thread.setDefaultUncaughtExceptionHandler((t, e) -> workerErrors.add(e));
 		server = new LobbyServer();
 		server.start(PORT);
-		Thread.sleep(80);
 	}
 
 	@AfterEach
@@ -62,12 +63,12 @@ class LobbyConcurrentDisconnectTest {
 				f1.get(5, TimeUnit.SECONDS);
 				f2.get(5, TimeUnit.SECONDS);
 			}
-			long deadline = System.currentTimeMillis() + 5000;
-			while (server.getRegistry().roomCount() > 0 && System.currentTimeMillis() < deadline) {
-				Thread.sleep(20);
-			}
-			assertEquals(0, server.getRegistry().roomCount(), "빈 방은 모두 삭제되어야 한다");
-			Thread.sleep(200);
+			// 방 삭제(removeRoom)가 끝나면 그 뒤엔 맵 정리뿐이라, 방이 0개가 된 시점에 worker 예외도 이미 다 나온 상태다.
+			assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+				while (server.getRegistry().roomCount() > 0) {
+					Thread.onSpinWait();
+				}
+			}, "빈 방은 모두 삭제되어야 한다");
 			assertTrue(workerErrors.isEmpty(), "worker 스레드 예외: " + workerErrors);
 		}
 	}

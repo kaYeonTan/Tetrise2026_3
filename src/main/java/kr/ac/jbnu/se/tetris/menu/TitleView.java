@@ -29,7 +29,7 @@ public class TitleView implements MenuView {
         panel.drawCastle(g, false);
         for (int cx : new int[]{640, 1114}) {
             for (int i = 0; i < 12; i++) {
-                g.setColor(i % 2 == 0 ? new Color(0x3a3540) : new Color(0x1a171d));
+                g.setColor(new Color(i % 2 == 0 ? 0x3a3540 : 0x1a171d));
                 g.fillRect(cx, 36 + i * 6, 6, 6);
             }
             g.setColor(new Color(0x0f0d12));

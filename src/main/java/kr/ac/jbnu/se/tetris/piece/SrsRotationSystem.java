@@ -5,7 +5,10 @@ import kr.ac.jbnu.se.tetris.Tetrominoes;
 import kr.ac.jbnu.se.tetris.core.GameSession;
 
 // F-01 SRS 회전 + wall kick
-public class SrsRotationSystem {
+public final class SrsRotationSystem {
+
+	private SrsRotationSystem() {
+	}
 
 	/**
 	 * 엔진의 I 블록은 칸 하나를 축으로 돌지만 SRS는 4×4 상자의 중심을 축으로 돈다.

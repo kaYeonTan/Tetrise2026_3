@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -23,7 +24,7 @@ public class LobbyClientConnection implements AutoCloseable {
 	private final BufferedReader in;
 	private final BufferedWriter out;
 	private final BlockingQueue<LobbyMessage> inbound = new LinkedBlockingQueue<>();
-	private volatile Consumer<LobbyMessage> pushHandler;
+	private final AtomicReference<Consumer<LobbyMessage>> pushHandler = new AtomicReference<>();
 	private volatile boolean open = true;
 	private final Thread reader;
 
@@ -37,7 +38,7 @@ public class LobbyClientConnection implements AutoCloseable {
 	}
 
 	public void setPushHandler(Consumer<LobbyMessage> handler) {
-		this.pushHandler = handler;
+		this.pushHandler.set(handler);
 	}
 
 	public synchronized LobbyMessage request(LobbyMessage req) throws IOException {
@@ -88,7 +89,7 @@ public class LobbyClientConnection implements AutoCloseable {
 				if (LobbyPush.isPush(msg.type)) {
 					dispatchPush(msg);
 				} else {
-					inbound.offer(msg);
+					inbound.add(msg); // 크기 제한 없는 큐라 실패하지 않는다
 				}
 			}
 		} catch (IOException ex) {
@@ -99,7 +100,7 @@ public class LobbyClientConnection implements AutoCloseable {
 	}
 
 	private void dispatchPush(LobbyMessage msg) {
-		Consumer<LobbyMessage> h = pushHandler;
+		Consumer<LobbyMessage> h = pushHandler.get();
 		if (h != null) {
 			h.accept(msg);
 		}

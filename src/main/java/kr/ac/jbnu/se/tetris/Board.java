@@ -39,9 +39,9 @@ public class Board extends JPanel implements ActionListener {
 
 
 
-	final int BoardWidth = GameSession.WIDTH;
+	static final int BOARD_WIDTH = GameSession.WIDTH;
 
-	final int BoardHeight = GameSession.HEIGHT;
+	static final int BOARD_HEIGHT = GameSession.HEIGHT;
 
 
 
@@ -182,7 +182,7 @@ public class Board extends JPanel implements ActionListener {
 
 	int squareWidth() {
 
-		return (int) getSize().getWidth() / BoardWidth;
+		return (int) getSize().getWidth() / BOARD_WIDTH;
 
 	}
 
@@ -190,7 +190,7 @@ public class Board extends JPanel implements ActionListener {
 
 	int squareHeight() {
 
-		return (int) getSize().getHeight() / BoardHeight;
+		return (int) getSize().getHeight() / BOARD_HEIGHT;
 
 	}
 
@@ -243,6 +243,7 @@ public class Board extends JPanel implements ActionListener {
 
 
 
+	@Override
 	public void paint(Graphics g) {
 
 		super.paint(g);
@@ -253,7 +254,7 @@ public class Board extends JPanel implements ActionListener {
 
 		Dimension size = getSize();
 
-		int boardTop = (int) size.getHeight() - BoardHeight * squareHeight();
+		int boardTop = (int) size.getHeight() - BOARD_HEIGHT * squareHeight();
 
 
 
@@ -275,11 +276,11 @@ public class Board extends JPanel implements ActionListener {
 	private void drawLockedBlocks(Graphics g, GameSession s, int boardTop, boolean gray) {
 		boolean blinkOn = engine.isLineClearAnim() && engine.isBlinkPhaseOn();
 
-		for (int i = 0; i < BoardHeight; ++i) {
-			int boardY = BoardHeight - i - 1;
+		for (int i = 0; i < BOARD_HEIGHT; ++i) {
+			int boardY = BOARD_HEIGHT - i - 1;
 			boolean blinkRow = engine.isLineClearAnim() && s.lineClearBlinkRows[boardY];
 
-			for (int j = 0; j < BoardWidth; ++j) {
+			for (int j = 0; j < BOARD_WIDTH; ++j) {
 				Tetrominoes shape = s.shapeAt(j, boardY);
 				if (shape == Tetrominoes.NO_SHAPE) {
 					continue;
@@ -305,7 +306,7 @@ public class Board extends JPanel implements ActionListener {
 			for (int i = 0; i < n; ++i) {
 				int x = s.curX + s.curPiece.x(i);
 				int y = ghostY - s.curPiece.y(i);
-				drawGhostSquare(g, x * squareWidth(), boardTop + (BoardHeight - y - 1) * squareHeight(),
+				drawGhostSquare(g, x * squareWidth(), boardTop + (BOARD_HEIGHT - y - 1) * squareHeight(),
 						s.curPiece.getShape());
 			}
 		}
@@ -313,7 +314,7 @@ public class Board extends JPanel implements ActionListener {
 		for (int i = 0; i < n; ++i) {
 			int x = s.curX + s.curPiece.x(i);
 			int y = s.curY - s.curPiece.y(i);
-			drawSquare(g, x * squareWidth(), boardTop + (BoardHeight - y - 1) * squareHeight(),
+			drawSquare(g, x * squareWidth(), boardTop + (BOARD_HEIGHT - y - 1) * squareHeight(),
 					s.curPiece.getShape(), gray);
 		}
 	}
@@ -350,6 +351,7 @@ public class Board extends JPanel implements ActionListener {
 
 	class TAdapter extends KeyAdapter {
 
+		@Override
 		public void keyPressed(KeyEvent e) {
 
 
@@ -420,27 +422,19 @@ public class Board extends JPanel implements ActionListener {
 
 				break;
 
-			case 'd':
-
-			case 'D':
+			case 'd', 'D':
 
 				engine.softDropOnce();
 
 				break;
 
-			case 'c':
-
-			case 'C':
+			case 'c', 'C':
 
 				engine.hold();
 
 				break;
 
-			case '1':
-			case '2':
-			case '3':
-			case '4':
-			case '5':
+			case '1', '2', '3', '4', '5':
 				// 테스트용 스테이지 (펜토는 3+)
 				engine.setStage(keycode - '0');
 				break;

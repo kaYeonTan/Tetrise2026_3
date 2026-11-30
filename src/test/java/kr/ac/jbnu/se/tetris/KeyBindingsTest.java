@@ -2,6 +2,7 @@ package kr.ac.jbnu.se.tetris;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,9 +16,9 @@ class KeyBindingsTest {
     void copyIsIndependent() {
         KeySettings a = KeySettings.defaults();
         KeySettings b = a.copy();
-        assertTrue(a.equals(b));
+        assertEquals(a, b);
         b.set(KeySettings.SINGLE, 0, KeyEvent.VK_X);
-        assertFalse(a.equals(b));
+        assertNotEquals(a, b);
         assertEquals(KeyEvent.VK_LEFT, a.get(KeySettings.SINGLE, 0));
     }
 

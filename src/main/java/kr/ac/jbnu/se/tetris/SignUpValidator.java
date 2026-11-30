@@ -9,7 +9,7 @@ public final class SignUpValidator {
     public static final int PASSWORD_MAX = 64;
 
     private static final Pattern NICKNAME = Pattern.compile("^[가-힣A-Za-z0-9]{2,10}$");
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+$");
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s,]++@[^@\\s,.]++(?:\\.[^@\\s,.]++)++$");
 
     private SignUpValidator() {
     }

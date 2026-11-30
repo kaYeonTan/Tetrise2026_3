@@ -25,7 +25,7 @@ public class ResultView implements MenuView {
         g.fillRect(0, 0, 1280, 720);
         panel.drawPanel(g, 390, 170, 500, 380);
         g.setFont(panel.fontBold.deriveFont(44f));
-        panel.centerText(g, allClear ? "ALL CLEAR!" : "GAME OVER", 240, allClear ? new Color(0x6b2a1a) : new Color(0x1a1216), new Color(0xefe0bf));
+        panel.centerText(g, allClear ? "ALL CLEAR!" : "GAME OVER", 240, new Color(allClear ? 0x6b2a1a : 0x1a1216), new Color(0xefe0bf));
         g.setFont(panel.baseFont.deriveFont(22f));
         Color textColor = new Color(0x1a1216);
         String summary = allClear ? "다섯 보스를 모두 쓰러뜨렸어요!" : GamePanel.STAGE_LABEL_KO + panel.stage + "에서 쓰러졌어요.";

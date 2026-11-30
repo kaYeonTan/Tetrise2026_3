@@ -26,15 +26,15 @@ public record PixelButton(String label, Rectangle bounds) {
         Color textColor;
         switch (type) {
             case 1 -> {
-                fill = hover ? new Color(0xc24536) : new Color(0xa8352a);
+                fill = new Color(hover ? 0xc24536 : 0xa8352a);
                 textColor = new Color(0xfff4e6);
             }
             case 2 -> {
-                fill = hover ? new Color(0x4a3f52) : new Color(0x3a3040);
+                fill = new Color(hover ? 0x4a3f52 : 0x3a3040);
                 textColor = new Color(0xf0e2c8);
             }
             default -> {
-                fill = hover ? new Color(0xefe0bf) : new Color(0xd9c29a);
+                fill = new Color(hover ? 0xefe0bf : 0xd9c29a);
                 textColor = new Color(0x1a1216);
             }
         }
